@@ -2842,14 +2842,17 @@ export class SceneManager {
 
   // World-space box around all the selected objects together (the same
   // points their center is taken from), in one pass.
-  getGroupBox() {
+  // `ids`: the objects (default: the selected ones). `allVertices`: every
+  // vertex, the same as one object's Dimensions, instead of the points its
+  // center is taken from.
+  getGroupBox(ids = this.selectedMeshIds, allVertices = false) {
     const min = new THREE.Vector3(Infinity, Infinity, Infinity);
     const max = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
-    for (const id of new Set(this.selectedMeshIds)) {
+    for (const id of new Set(ids)) {
       const mesh = this.getMesh(id);
       if (!mesh) continue;
       const e = this.getWorldMatrix(mesh).elements;
-      for (const v of this.objectPivotVertices(mesh)) {
+      for (const v of allVertices ? mesh.vertices : this.objectPivotVertices(mesh)) {
         const vx = v.x, vy = v.y, vz = v.z;
         const w = 1 / (e[3] * vx + e[7] * vy + e[11] * vz + e[15]);
         const x = (e[0] * vx + e[4] * vy + e[8] * vz + e[12]) * w;
@@ -2864,6 +2867,77 @@ export class SceneManager {
       }
     }
     return min.x <= max.x ? { min, max } : null;
+  }
+
+  // The world direction (x, y or z: W, H or D) an object's own axis points
+  // along most, so resizing along that axis reports the size you see change.
+  dimensionAxisOf(mesh, ownAxis) {
+    const dir = new THREE.Vector3(ownAxis === 'x' ? 1 : 0, ownAxis === 'y' ? 1 : 0, ownAxis === 'z' ? 1 : 0)
+      .applyQuaternion(this._objectQuaternion(mesh));
+    const a = [Math.abs(dir.x), Math.abs(dir.y), Math.abs(dir.z)];
+    return a[0] >= a[1] && a[0] >= a[2] ? 'x' : a[1] >= a[2] ? 'y' : 'z';
+  }
+
+  // The object's own axis that points exactly along world axis `index` (0, 1,
+  // 2 = W, H, D), or null when it's tilted.
+  _sideAlong(mesh, index) {
+    const q = this._objectQuaternion(mesh);
+    for (const side of ['x', 'y', 'z']) {
+      const dir = new THREE.Vector3(side === 'x' ? 1 : 0, side === 'y' ? 1 : 0, side === 'z' ? 1 : 0).applyQuaternion(q);
+      if (Math.abs(dir.getComponent(index)) > 1 - 1e-7) return side;
+    }
+    return null;
+  }
+
+  // Typed W, H or D for objects: the size you see along that direction (world
+  // X, Y or Z) becomes exactly the typed size, and nothing else changes. An
+  // object whose own side points straight along it is scaled along that side,
+  // so its Scale numbers follow. A tilted object can't be scaled that way
+  // without changing its other sizes too, so its shape is stretched along that
+  // direction instead (the same way orientation reset folds a turn into the
+  // shape). Faces, edges and vertices already resize along the world axis.
+  setSelectionDimension(index, size) {
+    const axis = ['x', 'y', 'z'][index];
+    const bounds = this.getSelectionBounds();
+    const current = [bounds.sx, bounds.sy, bounds.sz][index];
+    if (!(current > 1e-8) || !(size > 0)) return;
+    const factor = size / current;
+    const sel = this.selection;
+    if (!sel?.meshId) return;
+    if (sel.type !== 'object') { this.scaleSelectionAxis(axis, factor); return; }
+    const group = this.isGroupMode();
+    const meshes = (group ? [...new Set(this.selectedMeshIds)] : [sel.meshId])
+      .map((id) => this.getMesh(id)).filter((mesh) => mesh && !mesh.locked);
+    if (!meshes.length) return;
+    // Around the middle of the selection, so it grows evenly both ways.
+    const box = this.getGroupBox(group ? this.selectedMeshIds : [sel.meshId], !group);
+    if (!box) return;
+    const middle = (box.min[axis] + box.max[axis]) / 2;
+    const point = new THREE.Vector3();
+    for (const mesh of meshes) {
+      const side = this._sideAlong(mesh, index);
+      const before = this.getWorldMatrix(mesh);
+      mesh.position[axis] = middle + (mesh.position[axis] - middle) * factor;
+      if (side) mesh.scale[side] *= factor;
+      else {
+        const toLocal = this.getWorldMatrix(mesh).invert();
+        for (const v of mesh.vertices) {
+          point.set(v.x, v.y, v.z).applyMatrix4(before);
+          point[axis] = middle + (point[axis] - middle) * factor;
+          point.applyMatrix4(toLocal);
+          v.x = point.x; v.y = point.y; v.z = point.z;
+        }
+        // A rebuilt primitive would come back in its old shape.
+        mesh.primitiveType = null;
+        mesh.invalidateCache();
+        this.rebuildThreeMesh(mesh.id);
+      }
+      this.updateObjectTransform(mesh.id);
+    }
+    const record = group ? this.getGroupRecord(true) : null;
+    if (record) record.scale[index] *= factor;
+    refreshTransformHighlights(this);
+    this.updateHud();
   }
 
   getSelectionBounds() {

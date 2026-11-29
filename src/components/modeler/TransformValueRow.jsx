@@ -6,7 +6,7 @@ import { formatValue3 } from '@/lib/units';
 
 const formatValue = formatValue3;
 
-export default function TransformValueRow({ label, value, onChange: change, color, highlightColor, step = 0.1, autoFocus = false, keypadOpen = false, onKeypadOpen }) {
+export default function TransformValueRow({ label, value, onChange: change, color, highlightColor, step = 0.1, autoFocus = false, focusSeq = undefined, keypadOpen = false, onKeypadOpen }) {
   // The last value this field sent, so its own echo is told apart from the
   // object being moved some other way while the field is open.
   const sent = useRef(null);
@@ -62,14 +62,15 @@ export default function TransformValueRow({ label, value, onChange: change, colo
     onKeypadOpen?.(false);
   };
 
-  // The field the user tapped in the HUD opens focused with its value selected,
-  // so typing replaces it straight away.
+  // The field for the value last changed (from the HUD, or by a gesture while
+  // the panel is open) opens focused with its value selected, so typing
+  // replaces it straight away. focusSeq selects it again after each gesture.
   useEffect(() => {
     if (!autoFocus || !inputRef.current) return;
     const el = inputRef.current;
     el.focus();
     openPad();
-  }, [autoFocus]);
+  }, [autoFocus, focusSeq]);
 
   return (
     <div className="flex items-center gap-1">
