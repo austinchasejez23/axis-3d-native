@@ -821,7 +821,9 @@ export function applySceneGestures(SceneManager) {
           }
           this.gestureData.axis = bestAxis;
           this.gestureData.axisFrame = frames[bestAxis];
-          this.activeAxis = bestAxis;
+          // Report the size you see change (W, H or D), not the object's own
+          // axis letter: on a turned object they differ.
+          this.activeAxis = this.gestureData.localAxes && axMesh ? this.dimensionAxisOf(axMesh, bestAxis) : bestAxis;
           this.gestureData.axisSign = 1;
           // The object's own size along that axis (not its on-screen box,
           // which after a rotation can be far smaller and made scaling race).

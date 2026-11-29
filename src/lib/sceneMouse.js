@@ -206,7 +206,8 @@ export function applySceneMouse(SceneManager) {
     const delta = m.localAxes ? this.worldToLocalDelta(mesh, raw) : raw;
     const ax = Math.abs(delta.x), ay = Math.abs(delta.y), az = Math.abs(delta.z);
     m.axis = ax >= ay && ax >= az ? 'x' : (ay >= az ? 'y' : 'z');
-    this.activeAxis = m.axis;
+    // The size you see change (W, H or D), not the object's own axis letter.
+    this.activeAxis = m.localAxes && mesh ? this.dimensionAxisOf(mesh, m.axis) : m.axis;
     const camDir = new THREE.Vector3();
     this.camera.getWorldDirection(camDir);
     const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(camDir.negate(), center);
