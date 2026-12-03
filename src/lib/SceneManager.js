@@ -218,6 +218,12 @@ export class SceneManager {
     this.paintTool = null;
     this.sculptTool = null;
     this.sculptStroke = null;
+    // Handle mode (transformHandles.js): the drawn handles, the drag in
+    // progress, the finger dragging it, and the cached selection center.
+    this._handles = null;
+    this._handleDrag = null;
+    this._handlePointerId = null;
+    this._handleSelection = null;
 
     this.undoStack = [];
     this.redoStack = [];

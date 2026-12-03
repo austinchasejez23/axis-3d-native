@@ -61,15 +61,22 @@ const _v = new THREE.Vector3();
 const _resolution = new THREE.Vector2();
 const _raycaster = new THREE.Raycaster();
 
+// The interface's size relative to the 16px base text size, re-read after
+// the window resizes.
 let remScale = null;
+let resizeHooked = false;
 function uiScale() {
+  if (!resizeHooked && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('resize', () => { remScale = null; });
+    resizeHooked = true;
+  }
   if (remScale == null) {
-    const size = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const root = typeof document !== 'undefined' ? document.documentElement : null;
+    const size = root && typeof getComputedStyle === 'function' ? parseFloat(getComputedStyle(root).fontSize) : NaN;
     remScale = Number.isFinite(size) && size > 0 ? size / 16 : 1;
   }
   return remScale;
 }
-if (typeof window !== 'undefined') window.addEventListener('resize', () => { remScale = null; });
 const handlePx = () => HANDLE_PX * uiScale();
 
 // ---------------------------------------------------------------------------
