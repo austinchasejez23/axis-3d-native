@@ -575,10 +575,10 @@ export class SceneManager {
     // drawn as thin quads instead — sub-pixel thin and dark/opaque.
     const wireGeo = mesh.toEdgesGeometry();
     // Thin sub-pixel hairline (requested): finest line the screen can draw.
+    // Imported or not, every object gets the same wireframe.
     const wireframe = makeFatSegments(
       Array.from(wireGeo.getAttribute('position').array),
-      mesh.importedWireframeOnly ? 0x161c24 : 0x0a0a0a,
-      mesh.importedWireframeOnly ? 0.85 : 0.5, this.renderer,
+      0x0a0a0a, 0.5, this.renderer,
     );
     wireGeo.dispose();
     wireframe.material.opacity = 1;

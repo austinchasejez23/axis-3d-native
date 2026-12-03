@@ -91,6 +91,7 @@ export default function BottomToolbar({ selectionMode, onModeChange, onToggleToo
               className={`flex-1 min-w-0 ${height} flex flex-col items-center justify-center gap-0.5 transition-colors touch-manipulation`}
             >
               <ModeIcon mode={mode.id} color={active ? highlightColor : uiColor} />
+              {toolLabelsEnabled && <span className="text-xs font-semibold">{mode.label}</span>}
             </button>
           );
         })}
