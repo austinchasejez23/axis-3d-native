@@ -39,7 +39,8 @@ function disposeGroup(group) {
 
 // Display-only overlays: never added to editable meshes or their raycast targets.
 export function updateObjectAxisArrows(manager) {
-  const enabled = theme.objectArrowsEnabled && manager.selection?.type === 'object';
+  // Off while handle mode is on: its handles take their place.
+  const enabled = theme.objectArrowsEnabled && !theme.handleModeEnabled && manager.selection?.type === 'object';
   const ids = enabled ? manager.targetMeshIds() : [];
   if (!manager.objectAxisArrows && !ids.length) return;
   const groups = manager.objectAxisArrows || (manager.objectAxisArrows = new Map());

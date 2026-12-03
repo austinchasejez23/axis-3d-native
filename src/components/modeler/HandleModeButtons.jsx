@@ -1,0 +1,135 @@
+import { useEffect, useRef, useState } from 'react';
+import { Axis3D, MoveHorizontal, RotateCw, Scaling } from 'lucide-react';
+import { useTheme, theme } from '@/lib/theme';
+import { helpIntercept } from '@/lib/helpMode';
+import { releasedOver } from '@/lib/buttonTaps';
+import { notifyUnavailable } from '@/lib/unavailable';
+import { handleToolApplies } from '@/lib/transformHandles';
+
+const PANEL = { background: 'rgba(9,13,22,0.38)', border: '1px solid rgba(255,255,255,0.07)' };
+// Under the view gizmo, on the right.
+const TOP = 'calc(env(safe-area-inset-top, 0px) + 244px)';
+const TOOLS = [
+  { id: 'move', label: 'Move', Icon: MoveHorizontal },
+  { id: 'rotate', label: 'Rotate', Icon: RotateCw },
+  { id: 'scale', label: 'Scale', Icon: Scaling },
+];
+
+// The device's orientation (not the window's shape, which the keyboard changes).
+const isLandscape = () => {
+  const type = window.screen?.orientation?.type;
+  return type ? type.startsWith('landscape') : !!window.matchMedia?.('(orientation: landscape)').matches;
+};
+
+// Handle mode: the toggle turns the Move / Rotate / Scale handles on. While it
+// is on, the three mode buttons stay out under it (beside it, to its left,
+// when the screen is sideways).
+export default function HandleModeButtons({ managerRef, coverRef = undefined, hidden = false }) {
+  const { uiColor, highlightColor, handleModeEnabled, handleTool } = useTheme();
+  const [landscape, setLandscape] = useState(isLandscape);
+  useEffect(() => {
+    const target = window.screen?.orientation || window.matchMedia?.('(orientation: landscape)');
+    if (!target?.addEventListener) return undefined;
+    const change = () => setLandscape(isLandscape());
+    target.addEventListener('change', change);
+    return () => target.removeEventListener('change', change);
+  }, []);
+
+  // Rotate and Scale grey out while they can't act on the selection (one vertex).
+  const [, setSelectionTick] = useState(0);
+  useEffect(() => {
+    const refresh = () => setSelectionTick((tick) => tick + 1);
+    window.addEventListener('axis-selection-change', refresh);
+    window.addEventListener('axis-user-selection', refresh);
+    return () => {
+      window.removeEventListener('axis-selection-change', refresh);
+      window.removeEventListener('axis-user-selection', refresh);
+    };
+  }, []);
+  const applies = (tool) => !managerRef.current || handleToolApplies(managerRef.current, tool);
+
+  // A tap shows the button's name for a moment.
+  const [notice, setNotice] = useState(null);
+  const timerRef = useRef(null);
+  useEffect(() => () => clearTimeout(timerRef.current), []);
+  const show = (label) => {
+    clearTimeout(timerRef.current);
+    setNotice(label);
+    timerRef.current = setTimeout(() => setNotice(null), 1400);
+  };
+
+  // Begun and ended on the same button: a tap, however the finger shifted.
+  const pointerRef = useRef(null);
+  const tapProps = (target, action) => ({
+    onPointerDown: (e) => {
+      e.stopPropagation();
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      pointerRef.current = { target, id: e.pointerId, rect: e.currentTarget.getBoundingClientRect() };
+    },
+    onPointerMove: (e) => { e.stopPropagation(); },
+    onPointerCancel: (e) => { e.stopPropagation(); pointerRef.current = null; },
+    onPointerUp: (e) => {
+      e.stopPropagation();
+      const p = pointerRef.current;
+      pointerRef.current = null;
+      if (!p || p.target !== target || p.id !== e.pointerId || !releasedOver(e.currentTarget, e.clientX, e.clientY, p.rect)) return;
+      if (helpIntercept({ id: target })) return;
+      action();
+    },
+  });
+
+  const toggle = () => {
+    show('Handles');
+    theme.set({ handleModeEnabled: !handleModeEnabled });
+  };
+  const pickTool = (tool) => {
+    if (!applies(tool.id)) {
+      notifyUnavailable(`${tool.label} needs more than one vertex selected`);
+      return;
+    }
+    show(tool.label);
+    theme.set({ handleTool: tool.id });
+  };
+
+  const button = `pointer-events-auto relative ${landscape ? 'w-8' : 'w-full'} h-8 rounded-md flex items-center justify-center active:scale-95 transition-transform touch-none`;
+  const gap = landscape ? 'w-[10px] h-full' : 'h-[10px] w-full';
+  const name = landscape
+    ? 'absolute top-full mt-2 left-1/2 -translate-x-1/2 z-20 text-sm whitespace-nowrap'
+    : 'absolute right-full mr-2 z-20 text-sm whitespace-nowrap translate-y-[3px]';
+  const style = (active, blocked = false) => ({
+    color: active ? highlightColor : uiColor,
+    opacity: blocked ? 0.35 : 1,
+    textShadow: '0 1px 3px rgba(0,0,0,0.35)',
+  });
+
+  return (
+    <div
+      ref={coverRef}
+      className={`absolute right-[6px] z-30 rounded-xl flex items-center pointer-events-auto ${landscape ? 'h-10 px-1 flex-row-reverse' : 'w-14 py-1 flex-col'}`}
+      style={{ ...PANEL, top: TOP, visibility: hidden ? 'hidden' : undefined }}
+    >
+      <button {...tapProps('handles', toggle)} aria-label="Toggle handles" aria-pressed={handleModeEnabled} style={style(handleModeEnabled)} className={button}>
+        {notice === 'Handles' && <span className={name}>Handles</span>}
+        <Axis3D className="w-5 h-5 shrink-0" strokeWidth={2} />
+      </button>
+      {handleModeEnabled && TOOLS.map((tool) => {
+        const blocked = !applies(tool.id);
+        return [
+          <div key={`${tool.id}-gap`} className={gap} aria-hidden="true" />,
+          <button
+            key={tool.id}
+            {...tapProps(`handle-${tool.id}`, () => pickTool(tool))}
+            aria-label={`${tool.label} handles`}
+            aria-pressed={handleTool === tool.id}
+            aria-disabled={blocked || undefined}
+            style={style(handleTool === tool.id, blocked)}
+            className={button}
+          >
+            {notice === tool.label && <span className={name}>{tool.label}</span>}
+            <tool.Icon className="w-5 h-5 shrink-0" strokeWidth={2} />
+          </button>,
+        ];
+      })}
+    </div>
+  );
+}

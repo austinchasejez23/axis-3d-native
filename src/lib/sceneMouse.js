@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { handleModeOn, pickHandle, beginHandleDrag, updateHandleDrag, endHandleDrag } from '@/lib/transformHandles';
 
 // Desktop mouse controls, kept separate from the touch gesture code.
 //
@@ -9,6 +10,9 @@ import * as THREE from 'three';
 //   wheel over selection  → rotate the selection
 //   wheel elsewhere       → zoom
 //   middle hold + drag    → pan
+//
+// Handle mode: only a left drag on a handle moves, turns or resizes the
+// selection; the other selection controls above run the camera instead.
 //
 // Sculpt and Draw face use the left button the same way as one finger.
 // Multi-select is touch-only: the mouse path never enters it.
@@ -92,6 +96,14 @@ export function applySceneMouse(SceneManager) {
       this.mouse = { button: 0, startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY, moved: false, mode: 'measure' };
       return;
     }
+    if (e.button === 0) {
+      const handleHit = pickHandle(this, e.clientX, e.clientY);
+      if (handleHit) {
+        beginHandleDrag(this, handleHit, e.clientX, e.clientY);
+        this.mouse = { button: 0, startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY, moved: false, mode: 'handle' };
+        return;
+      }
+    }
     const over = this.isMouseOverSelection(e.clientX, e.clientY);
     if (this.extrudeDrag && e.button === 0) {
       const canGrab = this.extrudeDrag.kind !== 'edge' || over;
@@ -152,20 +164,33 @@ export function applySceneMouse(SceneManager) {
       if (this.dragExtrude(m.startX, m.startY, e.clientX, e.clientY)) m.moved = true;
       return;
     }
+    if (m.mode === 'handle') {
+      updateHandleDrag(this, e.clientX, e.clientY);
+      m.lastX = e.clientX;
+      m.lastY = e.clientY;
+      return;
+    }
 
     if (m.mode === 'orbit') {
       if (m.moved) this.queueCameraMove('orbit', dx, dy);
     } else if (m.mode === 'pan') {
       this.queueCameraMove('pan', dx, dy);
     } else if (m.mode === 'move_pending') {
-      if (m.moved) {
+      // Handle mode: dragging the selection itself turns the camera.
+      if (m.moved && handleModeOn()) {
+        m.mode = 'orbit';
+        this.queueCameraMove('orbit', dx, dy);
+      } else if (m.moved) {
         m.mode = 'move';
         m.axis = null;
         this.activeAction = 'move';
         this.pushUndo();
       }
     } else if (m.mode === 'scale_pending') {
-      if (m.moved) this._beginMouseScale(e);
+      if (m.moved && handleModeOn()) {
+        m.mode = 'pan';
+        this.queueCameraMove('pan', dx, dy);
+      } else if (m.moved) this._beginMouseScale(e);
     }
 
     if (m.mode === 'move') {
@@ -242,6 +267,11 @@ export function applySceneMouse(SceneManager) {
     if (this.finishSceneLightMouse?.()) { this.mouse = null; return; }
     this.mouse = null;
     if (!m) return;
+    if (m.mode === 'handle') {
+      endHandleDrag(this);
+      this.endHeavyEdit();
+      return;
+    }
     if (m.moved && (m.mode === 'orbit' || m.mode === 'pan')) this.releaseCameraMotion();
     if (m.mode === 'add_vertex') {
       if (!m.moved) this.handleAddVertexTap(e.clientX, e.clientY);
@@ -318,7 +348,7 @@ export function applySceneMouse(SceneManager) {
     }
     const held = this.mouse;
     // Right button held → uniform scale of the selection.
-    if (held && held.button === 2 && this.selection.meshId) {
+    if (held && held.button === 2 && this.selection.meshId && !handleModeOn()) {
       e.preventDefault();
       this._beginWheelStep();
       this.activeAction = 'scale';
@@ -326,7 +356,7 @@ export function applySceneMouse(SceneManager) {
       return;
     }
     // Pointer over the selection → rotate it about the axis the camera faces.
-    if (this.selection.meshId && this.isMouseOverSelection(e.clientX, e.clientY)) {
+    if (!handleModeOn() && this.selection.meshId && this.isMouseOverSelection(e.clientX, e.clientY)) {
       e.preventDefault();
       this._beginWheelStep();
       this.activeAction = 'rotate';

@@ -46,6 +46,7 @@ import HintsController from '@/components/modeler/HintsController';
 import { setHudValues, useHud, useHudAction } from '@/lib/hudStore';
 import TriangleCounter from '@/components/modeler/TriangleCounter';
 import ViewGizmo from '@/components/modeler/ViewGizmo';
+import HandleModeButtons from '@/components/modeler/HandleModeButtons';
 import SelectionPatternPanel from '@/components/modeler/SelectionPatternPanel';
 
 import { EditableMesh } from '@/lib/EditableMesh';
@@ -125,6 +126,7 @@ export default function Modeler() {
   const [hudPillRef, hudCovered] = useCoveredBy(menuOpen ? menuRect : null);
   const [promptsRef, promptsCovered] = useCoveredBy(menuOpen ? menuRect : null);
   const [gizmoRef, gizmoCovered] = useCoveredBy(menuOpen ? menuRect : null);
+  const [handleButtonsRef, handleButtonsCovered] = useCoveredBy(menuOpen ? menuRect : null);
   const [lightingOpen, setLightingOpen] = useState(false);
   // Orientation reset panel (double-tap the button under Help). What its Undo
   // changed is kept so Cancel can put it back.
@@ -1429,6 +1431,7 @@ export default function Modeler() {
       </div>
       </div>
       <ViewGizmo managerRef={managerRef} coverRef={gizmoRef} hidden={gizmoCovered} />
+      <HandleModeButtons managerRef={managerRef} coverRef={handleButtonsRef} hidden={handleButtonsCovered} />
       </>)}
 
       <LiveHintsController

@@ -5,6 +5,7 @@ import { playMultiSelectClick } from './clickSound';
 import { beginFreeScale, updateFreeScale, updateFreeRotation } from '@/lib/freeTransforms';
 import { beginCameraTouch, endCameraTouch } from '@/lib/cameraTouchSession';
 import { discardTapMotion, resetCameraTouchSpeed } from '@/lib/cameraMotion';
+import { handleModeOn, pickHandle, beginHandleDrag, updateHandleDrag, endHandleDrag } from '@/lib/transformHandles';
 
 // How long one finger may move alone before a two-finger gesture is read as
 // "one finger anchored" (pinch / twist). Fingers never land and start moving
@@ -257,8 +258,9 @@ export function applySceneGestures(SceneManager) {
       this.gesture = null;
       this.gestureData = null;
       this.movedSignificantly = false;
-    } else if (this.gesture === 'manipulate') {
-      // An object gesture is already committed — an extra finger never switches it.
+    } else if (this.gesture === 'manipulate' || this.gesture === 'handle') {
+      // An object gesture (or a handle drag) is already committed — an extra
+      // finger never switches it.
       return;
     } else if (this.gesture === 'paint') {
       // A second finger ends the stroke and hands the fingers to the camera.
@@ -361,6 +363,16 @@ export function applySceneGestures(SceneManager) {
 
     if (this.pointers.size === 1) {
       this.dragStartScreen = { x: e.clientX, y: e.clientY };
+      // Handle mode: a finger on a handle drags it. A tap on one changes nothing.
+      const handleHit = pickHandle(this, e.clientX, e.clientY);
+      if (handleHit) {
+        clearTimeout(this.pressHoldTimer);
+        this.gesture = 'handle';
+        this.gestureData = null;
+        this._handlePointerId = e.pointerId;
+        beginHandleDrag(this, handleHit, e.clientX, e.clientY);
+        return;
+      }
       // The radial preview is one provisional selection. A finger on ANY
       // copy moves the entire ring, and no hold/tap can split its selection.
       if (this._radialArray) {
@@ -513,7 +525,7 @@ export function applySceneGestures(SceneManager) {
       // time and distance) and either finger is on or beside the selection,
       // the pair was meant for the selection: drop that start of an orbit.
       const first = pts[0];
-      if (this.cameraGesture && this.gesture === 'orbit' && this._firstTouchCamera && overSelection
+      if (!handleModeOn() && this.cameraGesture && this.gesture === 'orbit' && this._firstTouchCamera && overSelection
         && this.selection.meshId && !this.surfaceMode && first.startTime != null
         && performance.now() - first.startTime < TAP_MS
         && Math.hypot(first.x - first.startX, first.y - first.startY) < TAP_PX) {
@@ -528,7 +540,8 @@ export function applySceneGestures(SceneManager) {
         this.cameraGesture = false;
         this.gesture = null;
       }
-      if (this.selection.meshId && (overSelection || this._resumeObjectGesture) && !this.cameraGesture && !this.surfaceMode) {
+      // Handle mode: only the handles move the selection; two fingers run the camera.
+      if (!handleModeOn() && this.selection.meshId && (overSelection || this._resumeObjectGesture) && !this.cameraGesture && !this.surfaceMode) {
         this.gesture = 'manipulate';
         this.gestureData = {
           startDist: dist, startAngle: angle,
@@ -576,6 +589,11 @@ export function applySceneGestures(SceneManager) {
     }
 
     if (this.updateSceneLightGesture?.(e)) return;
+
+    if (this.gesture === 'handle') {
+      if (e.pointerId === this._handlePointerId) updateHandleDrag(this, e.clientX, e.clientY);
+      return;
+    }
 
     if (this.gesture === 'sculpt' && this.pointers.size === 1) {
       this.moveSculptStroke(e.clientX, e.clientY);
@@ -660,7 +678,8 @@ export function applySceneGestures(SceneManager) {
         if (totalMove > translateGrace) {
           this.movedSignificantly = true;
           clearTimeout(this.pressHoldTimer);
-          if (this.selection.meshId || this.isGroupMode()) {
+          // Handle mode: a drag on the selection itself runs the camera.
+          if ((this.selection.meshId || this.isGroupMode()) && !(handleModeOn() && !this._radialArray)) {
             this.gesture = 'translate';
             this.gestureData = { lastX: ptr.startX, lastY: ptr.startY, startX: ptr.startX, startY: ptr.startY, axis: null, moveCenter: this.getSelectionCenter().clone() };
             this.activeAction = 'move';
@@ -966,6 +985,26 @@ export function applySceneGestures(SceneManager) {
     // so the release lands here — and without this guard that release ran the
     // empty-tap handler too, closing a second layer from one tap.
     if (!this.pointers.has(e.pointerId)) return;
+    if (this.gesture === 'handle') {
+      this.pointers.delete(e.pointerId);
+      // An extra finger lifting leaves the drag running.
+      if (e.pointerId !== this._handlePointerId) return;
+      clearTimeout(this.pressHoldTimer);
+      const committed = !!this._handleDrag?.committed;
+      endHandleDrag(this);
+      this._handlePointerId = null;
+      if (this.pointers.size === 0) this.endHeavyEdit();
+      if (committed && this.multiSelect && this._msManipulated) {
+        this._postMultiActionSelection = true;
+        this.exitMultiSelect();
+      }
+      this._msManipulated = false;
+      this.gesture = null;
+      this.gestureData = null;
+      // Fingers still down after the drag do nothing until lifted.
+      this.movedSignificantly = true;
+      return;
+    }
     // Flush the last paired position before either finger disappears; otherwise
     // the scheduled pan/zoom frame can drop that movement on release.
     if (this.gesture === 'camera_two' && this.pointers.size === 2) {

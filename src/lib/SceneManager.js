@@ -49,6 +49,7 @@ import { queueCameraMotion, releaseCameraMotion, stopCameraMotion, updateCameraM
 import { bridgeSelection } from '@/lib/bridgeTools';
 import { applyFocusRenderBoost } from '@/lib/focusRenderBoost';
 import { updateObjectAxisArrows, disposeObjectAxisArrows } from '@/lib/objectAxisArrows';
+import { updateTransformHandles, disposeTransformHandles } from '@/lib/transformHandles';
 import updateSceneShadowBounds from '@/lib/sceneShadowBounds';
 import cloneObjects from '@/lib/cloneObjects';
 import {
@@ -3063,6 +3064,7 @@ export class SceneManager {
       this.updateReflections?.();
       this.updateSceneLightGizmos?.();
       updateObjectAxisArrows(this);
+      updateTransformHandles(this);
       updateDrawFaceGrid(this);
       this._updateSelectionReveal();
       if (this._interactionHighlightsDirty && !this._heavyEdit) {
@@ -3269,6 +3271,7 @@ export class SceneManager {
     this.disposeSceneLights?.();
     this.exitDrawMode();
     disposeObjectAxisArrows(this);
+    disposeTransformHandles(this);
 
     // Release scene-owned GPU resources before disposing the renderer. Do not
     // dispose mesh textures here: undo/clone paths may legitimately share them.
