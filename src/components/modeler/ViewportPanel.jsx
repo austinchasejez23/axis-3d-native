@@ -49,7 +49,7 @@ export default function ViewportPanel({ gridEnabled, dimensionsEnabled, onGrid, 
       {/* Opens its panel beside it: on/off, World or Local. Greyed out while
           handle mode is on: its handles take the arrows' place. */}
       <ViewportRow label="Transform gizmo" icon={Axis3D} color={t.objectArrowsEnabled && !t.handleModeEnabled ? t.highlightColor : t.uiColor} onClick={onGizmo}
-        blocked={t.handleModeEnabled ? 'Transform gizmo is off while handles are on' : ''} />
+        blocked={t.handleModeEnabled ? 'Transform gizmo is off while the manipulator is on' : ''} />
       {divider()}
       {toggle('Dimensions', Ruler, dimensionsEnabled, onToggleDimensions)}
       {divider()}

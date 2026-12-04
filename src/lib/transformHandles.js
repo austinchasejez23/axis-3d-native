@@ -5,7 +5,8 @@ import { selectionSize, snapActive } from '@/lib/snapping';
 import { refreshTransformHighlights } from '@/lib/highlightFollow';
 
 // Handle mode: Move arrows, Rotate rings and Scale cubes drawn on the
-// selection, plus a center dot that moves it freely. While the mode is on,
+// selection, plus a center dot that works freely in the current mode: free
+// move in Move, free rotate in Rotate, even scale in Scale. While the mode is on,
 // these handles are the only way to move, turn or resize the selection by
 // touch or mouse; the camera works as always.
 //
@@ -340,8 +341,11 @@ export function pickHandle(manager, x, y) {
   if (!handles?.root.visible) return null;
   const f = frame(manager);
   const c = toScreen(manager, f.center);
+  // A single vertex can't be turned or scaled: then only Move's dot works.
+  if (!handleToolApplies(manager)) {
+    return theme.handleTool === 'move' && Math.hypot(x - c.x, y - c.y) <= CENTER_HIT_PX * uiScale() ? { kind: 'center' } : null;
+  }
   if (Math.hypot(x - c.x, y - c.y) <= CENTER_HIT_PX * uiScale()) return { kind: 'center' };
-  if (!handleToolApplies(manager)) return null;
   const tool = theme.handleTool;
   const reach = HIT_PX * uiScale();
   let best = null;
@@ -441,11 +445,25 @@ function commit(manager) {
   if (manager.multiSelect) manager._msManipulated = true;
   manager.beginHeavyEdit();
   manager.pushUndo();
-  const tool = drag.hit.kind === 'center' ? 'move' : theme.handleTool;
+  const tool = theme.handleTool;
+  const free = drag.hit.kind === 'center';
+  drag.tool = tool;
   manager.activeAction = tool;
   // The value that changes most: the world axis the handle points along most.
-  manager.activeAxis = drag.hit.kind === 'center' ? null : dominantAxis(drag.hit.dir);
+  manager.activeAxis = free ? null : dominantAxis(drag.hit.dir);
   const mesh = manager.getMesh(manager.selection?.meshId);
+  if (free) {
+    // The center dot: free move, free rotate or even scale.
+    drag.lastX = drag.startX;
+    drag.lastY = drag.startY;
+    drag.lastRatio = 1;
+    if (tool === 'rotate') {
+      manager.rotatePivot = drag.origin.clone();
+      manager.activeRotation = 0;
+      manager.activeRotationAxis = null;
+    }
+    return;
+  }
   if (tool === 'scale' && mesh && manager.selection.type === 'object' && !manager.isGroupMode()) {
     // The size you see change (W, H or D), not the object's own axis letter.
     manager.activeAxis = manager.dimensionAxisOf(mesh, drag.hit.axis);
@@ -490,12 +508,35 @@ export function updateHandleDrag(manager, x, y) {
   }
   const precision = manager.precisionFactor ?? 1;
   const { hit, origin } = drag;
-  const tool = hit.kind === 'center' ? 'move' : theme.handleTool;
+  const tool = drag.tool || theme.handleTool;
 
-  if (hit.kind === 'center') {
+  if (hit.kind === 'center' && tool === 'move') {
     // Free move: the selection follows the finger across the screen.
     const delta = manager.screenToWorldDrag(drag.startX, drag.startY, x, y, origin).multiplyScalar(precision);
     manager.translateSelection(origin.clone().add(delta).sub(manager.getSelectionCenter()));
+  } else if (hit.kind === 'center' && tool === 'rotate') {
+    // Free rotate: the selection turns the way the finger moves, as if the
+    // finger rolled it: right turns its front to the right, down turns it
+    // down. One ring radius of travel turns one radian.
+    const dx = x - drag.lastX, dy = y - drag.lastY;
+    drag.lastX = x;
+    drag.lastY = y;
+    const travel = Math.hypot(dx, dy);
+    if (!travel) return true;
+    const right = new THREE.Vector3().setFromMatrixColumn(manager.camera.matrixWorld, 0);
+    const up = new THREE.Vector3().setFromMatrixColumn(manager.camera.matrixWorld, 1);
+    const axis = up.multiplyScalar(dx).addScaledVector(right, dy).normalize();
+    const angle = (travel / handlePx()) * precision;
+    manager.rotateSelectionAroundAxis(angle, axis);
+    manager.activeRotation = (manager.activeRotation || 0) + angle;
+  } else if (hit.kind === 'center' && tool === 'scale') {
+    // Even scale: dragging right or up grows the selection, left or down
+    // shrinks it; one arm length of travel doubles it.
+    const along = (x - drag.startX) - (y - drag.startY);
+    const ratio = Math.max(0.01, 1 + (along / handlePx()) * precision);
+    const factor = ratio / drag.lastRatio;
+    drag.lastRatio = ratio;
+    if (Math.abs(factor - 1) > 1e-6) manager.scaleSelection(factor);
   } else if (tool === 'move') {
     const t0 = lineParam(manager, origin, hit.dir, drag.startX, drag.startY);
     const t = lineParam(manager, origin, hit.dir, x, y);

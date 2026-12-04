@@ -79,7 +79,7 @@ export default function HandleModeButtons({ managerRef, coverRef = undefined, hi
   });
 
   const toggle = () => {
-    show('Handles');
+    show('Manipulator');
     theme.set({ handleModeEnabled: !handleModeEnabled });
   };
   const pickTool = (tool) => {
@@ -108,8 +108,8 @@ export default function HandleModeButtons({ managerRef, coverRef = undefined, hi
       className={`absolute right-[10px] z-30 rounded-xl flex items-center pointer-events-auto ${landscape ? 'h-10 px-1 flex-row-reverse' : 'w-12 py-1 flex-col'}`}
       style={{ ...PANEL, top: TOP, visibility: hidden ? 'hidden' : undefined }}
     >
-      <button {...tapProps('handles', toggle)} aria-label="Toggle handles" aria-pressed={handleModeEnabled} style={style(handleModeEnabled)} className={button}>
-        {notice === 'Handles' && <span className={name}>Handles</span>}
+      <button {...tapProps('handles', toggle)} aria-label="Toggle manipulator" aria-pressed={handleModeEnabled} style={style(handleModeEnabled)} className={button}>
+        {notice === 'Manipulator' && <span className={name}>Manipulator</span>}
         <Axis3D className="w-5 h-5 shrink-0" strokeWidth={2} />
       </button>
       {handleModeEnabled && TOOLS.map((tool) => {
