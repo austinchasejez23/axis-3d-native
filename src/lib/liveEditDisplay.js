@@ -113,6 +113,9 @@ export function rememberLiveHighlight(manager, mesh, parts) {
 export function moveLiveHighlight(manager) {
   const live = manager._liveHighlight;
   const sel = manager.selection;
+  // Remembered highlights are only ever for one object's selection; once
+  // several objects are selected the highlight must be rebuilt for all.
+  if (manager.isGroupMode?.()) return false;
   if (!live || sel !== live.selection || sel.type !== live.type || sel.indices !== live.indices ||
       sel.indices.length !== live.count || sel.meshId !== live.meshId) return false;
   const mesh = manager.getMesh(sel.meshId);
