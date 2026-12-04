@@ -37,8 +37,10 @@ try {
   const threeMesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
   const highlightGroup = new THREE.Group();
   let highlightBuilds = 0, edgesBuilt = 0, hudUpdates = 0, centerLookups = 0;
-  const toEdges = mesh.toEdgesGeometry.bind(mesh);
-  mesh.toEdgesGeometry = () => { edgesBuilt++; return toEdges(); };
+  // A selected object's outline is built from its edge segment list (the
+  // same segments toEdgesGeometry draws), so count builds of that list.
+  const segmentIds = mesh.edgeSegmentIds.bind(mesh);
+  mesh.edgeSegmentIds = () => { edgesBuilt++; return segmentIds(); };
   const manager = {
     renderer: { getSize: v => v.set(720, 1465) },
     meshes: [mesh],
