@@ -58,6 +58,7 @@ try {
     isGroupMode() { return this.selectedMeshIds.length > 1; },
     snapCorrection() { return new THREE.Vector3(); },
     _sceneFitDistance() { return 6; },
+    _highlightLines(positions, widthPx) { return SceneManager.prototype._highlightLines.call(this, positions, widthPx); },
     updateHud() { hudUpdates++; },
     updateHighlights() {
       highlightBuilds++;
