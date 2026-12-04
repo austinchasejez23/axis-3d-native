@@ -260,26 +260,33 @@ function _createMaterialInner(mesh) {
 
 export function applyShadows(sm) {
   const { on, intensity } = sm._shadowState ? sm._shadowState() : { on: !!theme.shadowsEnabled, intensity: theme.shadowIntensity ?? 0.5 };
+  // Materials only need rebuilding when shadows switch on or off (or an
+  // object starts or stops taking part). Rebuilding on every lighting change
+  // re-processed every object's material each time a light was touched.
+  const flipped = sm._shadowsAppliedOn !== on;
+  sm._shadowsAppliedOn = on;
   sm.renderer.shadowMap.enabled = on;
   sm.renderer.shadowMap.needsUpdate = true;
-  if (sm.shadowGround && sm.shadowGround.material) sm.shadowGround.material.needsUpdate = true;
+  if (flipped && sm.shadowGround && sm.shadowGround.material) sm.shadowGround.material.needsUpdate = true;
   // Default lighting's key light casts the shadows while Default is on.
   if (sm.dirLight) {
     sm.dirLight.castShadow = !!theme.defaultLightingEnabled && on;
     sm.dirLight.shadow.intensity = intensity;
   }
   if (sm.shadowGround) {
-    // The lit floor appears with shadows, with or without the grid; the lights'
-    // own shadow strength decides how dark the shadows on it are.
+    // The shadow-catching floor appears with shadows, with or without the grid;
+    // the lights' own shadow strength decides how dark the shadows on it are.
     sm.shadowGround.visible = on;
-    updateShadowFloor(sm.shadowGround, theme.backgroundColor, !theme.defaultLightingEnabled);
+    updateShadowFloor(sm.shadowGround);
   }
   for (const [id, obj] of sm.threeObjects) {
     const geometryOnly = !!sm.getMesh(id)?.importedWireframeOnly;
     // Imported wireframe meshes neither cast nor receive scene shadows.
-    obj.mesh.receiveShadow = on && !geometryOnly;
-    obj.mesh.castShadow = on && !geometryOnly;
-    if (obj.material) obj.material.needsUpdate = true;
+    const takesPart = on && !geometryOnly;
+    const meshChanged = obj.mesh.receiveShadow !== takesPart || obj.mesh.castShadow !== takesPart;
+    obj.mesh.receiveShadow = takesPart;
+    obj.mesh.castShadow = takesPart;
+    if (obj.material && (flipped || meshChanged)) obj.material.needsUpdate = true;
   }
 }
 

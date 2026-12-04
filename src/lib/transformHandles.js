@@ -37,8 +37,8 @@ const CONE_RADIUS = 0.08;
 const CUBE_SIZE = 0.14;
 const tipStart = (tool) => 1 - (tool === 'scale' ? CUBE_SIZE : CONE_LENGTH);
 // Rotate: a thin ring with one thicker band on it. The band is the handle.
-const RING_PX = 2;
-const BAND_PX = 8;
+const RING_PX = 1.5;
+const BAND_PX = 5;
 const BAND_SPAN = 0.75; // radians of ring the band covers
 const RING_SEGMENTS = 96;
 const DOT_RADIUS = 0.07;
@@ -133,10 +133,12 @@ export function handlesShown(manager, force = false) {
   return handleModeOn() && !toolBusy(manager) && selectionInfo(manager, force).has;
 }
 
-// Rotate and Scale need more than one point.
+// Rotate and Scale need more than one point: only a single selected vertex
+// rules them out. With nothing selected any mode can be picked.
 export function handleToolApplies(manager, tool = theme.handleTool, force = false) {
   if (tool === 'move') return true;
-  return selectionInfo(manager, force).points > 1;
+  const info = selectionInfo(manager, force);
+  return !info.has || info.points > 1;
 }
 
 // ---------------------------------------------------------------------------

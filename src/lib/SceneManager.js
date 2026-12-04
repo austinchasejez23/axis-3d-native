@@ -68,6 +68,11 @@ const DEFAULT_SUN_DIRECTION = new THREE.Vector3(-5, 8, 1.5).normalize();
 // are never affected, so ordinary models look exactly the same as before.
 const HEAVY_EDIT_TRIANGLES = 20000;
 
+// Settings whose changes don't need the scene's full refresh (see the theme
+// subscription in the constructor).
+const HANDLE_SETTINGS = ['handleModeEnabled', 'handleTool'];
+const LIGHTING_SETTINGS = ['defaultLightingEnabled', 'shadowsEnabled', 'shadowIntensity'];
+
 export class SceneManager {
   constructor(container, callbacks = {}) {
     this.container = container;
@@ -233,7 +238,19 @@ export class SceneManager {
     this.projectName = 'Untitled';
     this.resetSceneLights();
 
-    this._themeUnsub = theme.subscribe(() => {
+    this._themeUnsub = theme.subscribe((changed) => {
+      const only = (keys) => Array.isArray(changed) && changed.length > 0 && changed.every((key) => keys.includes(key));
+      // Handle mode's own settings (on/off, Move/Rotate/Scale) change nothing
+      // the scene draws here: the handles redraw themselves every frame.
+      if (only(HANDLE_SETTINGS)) return;
+      // Lighting and shadow settings only change the lights and shadows.
+      // Rebuilding every object's material for them made each tick of the
+      // Shadow strength slider, and each lighting or shadow toggle, lag.
+      if (only([...HANDLE_SETTINGS, ...LIGHTING_SETTINGS])) {
+        this.applyShadows();
+        this.applyLighting();
+        return;
+      }
       this.scene.background = new THREE.Color(theme.backgroundColor);
       this.updateGrid();
       this.updateHighlights();

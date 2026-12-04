@@ -440,6 +440,8 @@ declare module './SceneManager.js' {
     isTapNearAnyObject(clientX: number, clientY: number, reachPx?: number): boolean;
     /** Set by the UV editor while it takes edge taps for seams (sceneSelection.js). */
     edgeTapHandler?: ((hit: any) => void) | null;
+    /** Whether shadows were on the last time applyShadows ran (materials.js). */
+    _shadowsAppliedOn?: boolean;
     /** Multi-select is held off while this is set (sceneSelection.js). */
     multiSelectBlocked?: boolean;
     /** The selection when the current gesture began (sceneGestures.js). */

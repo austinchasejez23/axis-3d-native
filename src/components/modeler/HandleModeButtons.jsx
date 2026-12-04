@@ -105,7 +105,7 @@ export default function HandleModeButtons({ managerRef, coverRef = undefined, hi
   return (
     <div
       ref={coverRef}
-      className={`absolute right-[6px] z-30 rounded-xl flex items-center pointer-events-auto ${landscape ? 'h-10 px-1 flex-row-reverse' : 'w-14 py-1 flex-col'}`}
+      className={`absolute right-[10px] z-30 rounded-xl flex items-center pointer-events-auto ${landscape ? 'h-10 px-1 flex-row-reverse' : 'w-12 py-1 flex-col'}`}
       style={{ ...PANEL, top: TOP, visibility: hidden ? 'hidden' : undefined }}
     >
       <button {...tapProps('handles', toggle)} aria-label="Toggle handles" aria-pressed={handleModeEnabled} style={style(handleModeEnabled)} className={button}>

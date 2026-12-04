@@ -126,7 +126,8 @@ function hexToInt(hex) {
 
 let state = load();
 const listeners = new Set();
-function emit() { for (const fn of listeners) fn(); }
+// Listeners get the names of the settings that changed.
+function emit(changed) { for (const fn of listeners) fn(changed); }
 
 export const theme = {
   get backgroundColor() { return state.backgroundColor; },
@@ -188,9 +189,10 @@ export const theme = {
   applySceneSettings(settings) { theme.set(pickScene(settings, DEFAULTS)); },
   resetSceneSettings() { theme.set(pickScene(null, DEFAULTS)); },
   set(patch) {
+    const changed = Object.keys(patch).filter((key) => state[key] !== patch[key]);
     state = { ...state, ...patch };
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
-    emit();
+    emit(changed);
   },
   subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   getSnapshot() { return state; },
