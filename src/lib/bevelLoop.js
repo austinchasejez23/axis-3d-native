@@ -870,7 +870,7 @@ export function bevelLoopEdges(sm, options = {}) {
     const runB = straightRun('dB');
     const fits = (bend) => {
       if (!bend) return false;
-      for (const [run, t] of [[runA, 0], [runB, 1]]) {
+      for (const [run, t] of /** @type {Array<[any, number]>} */ ([[runA, 0], [runB, 1]])) {
         if (!run) continue;
         for (let i = 0; i < N; i++) {
           const end = bend(i, t);

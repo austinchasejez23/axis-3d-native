@@ -6,7 +6,7 @@ import InlineSlider from './InlineSlider';
 function GestureSetting({ label, description, ...slider }) {
   return (
     <div className="py-1.5">
-      <InlineSlider label={label} grow {...slider} />
+      <InlineSlider label={label} grow {.../** @type {any} */ (slider)} />
       <p className="mt-1 text-[10px] leading-snug text-white/55">{description}</p>
     </div>
   );

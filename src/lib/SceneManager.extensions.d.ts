@@ -56,11 +56,16 @@ export interface RadialArrayState {
   before: SceneSnapshot;
   previewIds: number[];
   adjustment: import('three').Matrix4;
+  // Radial arrays keep count, axis, follow and radius; linear arrays keep
+  // count, axis, distance, reverse and minDistance.
   options?: {
     count: number;
     axis: string;
-    follow: boolean;
-    radius: number;
+    follow?: boolean;
+    radius?: number;
+    distance?: number;
+    reverse?: boolean;
+    minDistance?: number;
   };
 }
 
@@ -219,7 +224,7 @@ declare module './SceneManager.js' {
     /** Implemented by sceneRadialArray.js */
     cancelRadialArray(): any;
     /** Implemented by sceneUndo.js */
-    captureSnapshot(): SceneSnapshot;
+    captureSnapshot(deferMeshes?: boolean): SceneSnapshot;
     /** Implemented by sceneCut.js */
     clearCutPreview(): any;
     /** Implemented by sceneSelection.js */
@@ -399,6 +404,46 @@ declare module './SceneManager.js' {
     restoreSceneLights(saved: any, selectedId: any): any;
     /** Implemented by sceneUndo.js */
     restoreSnapshot(snapshot: SceneSnapshot): void;
+    /** Implemented by sceneUndo.js */
+    materializeSnapshot(snapshot: SceneSnapshot): SceneSnapshot;
+    /** Implemented by sceneTexture.js */
+    restoreMeshTexture(mesh: any): any;
+    /** Implemented by sceneTexture.js */
+    unwrapSelection(options?: { angle?: number; recordUndo?: boolean }): any;
+    /** Implemented by sceneTexture.js */
+    unwrapMesh(meshId: any, options?: { angle?: number; recordUndo?: boolean; data?: any }): any;
+    /** Implemented by sceneTexture.js */
+    toggleMeshSeam(meshId: any, edgeIndex: any): any;
+    /** Implemented by sceneTexture.js */
+    captureUvState(meshId: any): any;
+    /** Implemented by sceneTexture.js */
+    restoreUvState(meshId: any, state: any): any;
+    /** Implemented by sceneTexture.js */
+    setSeamOverlay(meshId: any): any;
+    /** Implemented by sceneTexture.js */
+    _refreshSeamOverlay(): any;
+    /** Implemented by sceneTexture.js */
+    getUnwrapData(meshId: any): any;
+    /** Implemented by sceneTexture.js */
+    setUnwrapData(meshId: any, data: any): any;
+    /** Implemented by sceneTexture.js */
+    beginUnwrapEdit(): void;
+    /** Implemented by sceneTexture.js */
+    previewUnwrapData(meshId: any, data: any): any;
+    /** The UV seam lines drawn on an object (sceneTexture.js). */
+    _seamOverlay?: any;
+    /** Implemented by sceneSelection.js */
+    selectionKey(): string;
+    /** Implemented by sceneSelection.js */
+    hasAnySelection(): boolean;
+    /** Implemented by sceneSelection.js */
+    isTapNearAnyObject(clientX: number, clientY: number, reachPx?: number): boolean;
+    /** Set by the UV editor while it takes edge taps for seams (sceneSelection.js). */
+    edgeTapHandler?: ((hit: any) => void) | null;
+    /** Multi-select is held off while this is set (sceneSelection.js). */
+    multiSelectBlocked?: boolean;
+    /** The selection when the current gesture began (sceneGestures.js). */
+    _selectionAtGestureStart?: string | null;
     /** Implemented by sceneUndo.js */
     restoreSnapshotObject(snapshot: SceneSnapshot, meshId: any, options?: { refresh?: boolean }): void;
     /** Implemented by sceneUndo.js */

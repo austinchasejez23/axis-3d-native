@@ -12,7 +12,7 @@ assert.match(source, /sideControlsExpanded, setSideControlsExpanded/);
 assert.match(source, /sideChevronFacesRight, setSideChevronFacesRight/);
 assert.match(source, /onClick=\{toggleSideControls\}/);
 assert.match(source, /setSideControlsExpanded\(nextExpanded\)/);
-assert.match(source, /aria-expanded=\{sideControlsExpanded\}/);
+assert.match(source, /aria-expanded=\{expanded\}/);
 assert.match(source, /aria-controls="axis-side-controls"/);
 assert.match(source, /id="axis-side-controls"/);
 assert.match(source, /onTransitionEnd=\{\(event\) => \{/);
@@ -21,7 +21,7 @@ assert.match(source, /setSideChevronFacesRight\(!sideControlsExpanded\)/,
   'Chevron direction changes after the slide transition completes');
 assert.match(source, /translateX\(calc\(-100% - 12px\)\)/,
   'Collapsed panel must slide fully past the left screen edge');
-assert.match(source, /sideControlsRef\.current\.inert = !sideControlsExpanded/,
+assert.match(source, /sideControlsRef\.current\.inert = !expanded/,
   'Off-screen controls must be inert and unavailable to keyboard focus');
 assert.match(source, /motion-reduce:transition-none/);
 assert.match(source, /\+ 5\.6rem\)/, 'Fixed chevron must occupy the former top control position');

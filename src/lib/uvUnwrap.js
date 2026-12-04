@@ -785,7 +785,7 @@ function joinIslands(mesh, flat, edgeFaces, cutEdges, minFill) {
     const c = Math.cos(turn), sn = Math.sin(turn);
     const from = [(b1[0] + b2[0]) / 2, (b1[1] + b2[1]) / 2];
     const to = [(a1[0] + a2[0]) / 2, (a1[1] + a2[1]) / 2];
-    const move = ([x, y]) => { const dx = x - from[0], dy = y - from[1]; return [to[0] + c * dx - sn * dy, to[1] + sn * dx + c * dy]; };
+    const move = (/** @type {number[]} */ p) => { const dx = p[0] - from[0], dy = p[1] - from[1]; return [to[0] + c * dx - sn * dy, to[1] + sn * dx + c * dy]; };
     const side = (q) => da[0] * (q[1] - a1[1]) - da[1] * (q[0] - a1[0]);
     if (side(centroid(cornerPoints(parent, pf))) * side(move(centroid(cornerPoints(child, cf)))) >= 0) return null;
     return { points: pts[child].map(move), turn: Math.atan2(Math.sin(turn), Math.cos(turn)) };

@@ -109,7 +109,8 @@ function booleanSelection(manager, operation) {
     if (result.message) toast(result.message);
     return false;
   }
-  commitBoolean(manager, result, snapshot);
+  // Past the !ok check above, result is a successful one.
+  commitBoolean(manager, /** @type {any} */ (result), snapshot);
   return true;
 }
 
@@ -132,6 +133,7 @@ export function applyBooleanPair(manager, baseId, otherId, operation) {
     if (result.message) toast(result.message);
     return false;
   }
-  commitBoolean(manager, result, snapshot);
+  // Past the !ok check above, result is a successful one.
+  commitBoolean(manager, /** @type {any} */ (result), snapshot);
   return true;
 }

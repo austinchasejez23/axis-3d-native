@@ -96,16 +96,21 @@ try {
     console.log('PASS: intensity runs from off to bright in exposure steps');
     manager._disposeSceneLight(light);
 
-    // Spot and point lights reach as far as their Range on a model of any
-    // size: the same light scaled with its Range lights the same way.
+    // Spot and point lights: Intensity alone sets brightness, and Range only
+    // sets how far the light reaches. There is no falloff inside the Range, so
+    // a long Range doesn't blow the scene out to white.
     for (const type of ['spot', 'point']) {
       const near = manager._createSceneLight({ type, range: 5, intensity: 1.5 });
       const far = manager._createSceneLight({ type, range: 50, intensity: 1.5 });
-      assert.ok(Math.abs(far.object.intensity / 50 ** 2 - near.object.intensity / 5 ** 2) < 1e-9, `${type} light must scale with its Range`);
+      assert.equal(far.object.intensity, near.object.intensity, `${type} light brightness must not change with its Range`);
+      assert.equal(near.object.decay, 0, `${type} light must not fade inside its Range`);
+      assert.equal(far.object.decay, 0, `${type} light must not fade inside its Range`);
+      assert.equal(near.object.distance, 5, `${type} light must reach exactly its Range`);
+      assert.equal(far.object.distance, 50, `${type} light must reach exactly its Range`);
       manager._disposeSceneLight(near);
       manager._disposeSceneLight(far);
     }
-    console.log('PASS: spot and point lights reach their Range on any model size');
+    console.log('PASS: spot and point lights: Intensity sets brightness, Range sets reach');
 
     theme.set({ defaultLightingEnabled: true });
     manager.sceneLights = [];

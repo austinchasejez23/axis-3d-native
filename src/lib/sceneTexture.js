@@ -104,6 +104,7 @@ export function applySceneTexture(SceneManagerClass) {
 
   // Unwrap: cut the selected object(s) along their seams, flatten and pack
   // them, and map the image 1:1 onto that layout.
+  /** @param {{ angle?: number, recordUndo?: boolean }} [options] */
   SceneManagerClass.prototype.unwrapSelection = function ({ angle, recordUndo = true } = {}) {
     const ids = this.targetMeshIds();
     if (ids.length === 0) return false;
@@ -114,6 +115,7 @@ export function applySceneTexture(SceneManagerClass) {
   // Unwrap one object by id (the UV editor works on its object even while the
   // view is in Edge mode for marking seams, when nothing is selected). `data`
   // is a layout already worked out for it.
+  /** @param {any} meshId @param {{ angle?: number, recordUndo?: boolean, data?: any }} [options] */
   SceneManagerClass.prototype.unwrapMesh = function (meshId, { angle, recordUndo = true, data } = {}) {
     const mesh = this.getMesh(meshId);
     if (!mesh) return false;
@@ -206,7 +208,7 @@ export function applySceneTexture(SceneManagerClass) {
     }
     if (!markedLines.length && !cutLines.length) return;
     const group = new THREE.Group();
-    for (const [positions, color] of [[cutLines, 0xffb020], [markedLines, 0xff3b30]]) {
+    for (const [positions, color] of /** @type {Array<[number[], number]>} */ ([[cutLines, 0xffb020], [markedLines, 0xff3b30]])) {
       if (!positions.length) continue;
       const lines = makeFatSegments(positions, color, 2, this.renderer);
       lines.renderOrder = 2;

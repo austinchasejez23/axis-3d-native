@@ -57,6 +57,7 @@ try {
     getSelectionCenter() { centerLookups++; return mesh.position.clone(); },
     isGroupMode() { return this.selectedMeshIds.length > 1; },
     snapCorrection() { return new THREE.Vector3(); },
+    _sceneFitDistance() { return 6; },
     updateHud() { hudUpdates++; },
     updateHighlights() {
       highlightBuilds++;
