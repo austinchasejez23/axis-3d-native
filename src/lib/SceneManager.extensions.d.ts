@@ -144,7 +144,6 @@ declare module './SceneManager.js' {
     _renderBoostTimer?: ReturnType<typeof setTimeout>;
     activeRotation?: import('three').Vector3 | null;
     activeRotationAxis?: string | null;
-    objectAxisArrows?: import('three').Group | null;
     focusRenderBoostEnabled?: boolean;
     _focusMeshId?: number | null;
     _reflectionDirty?: boolean;

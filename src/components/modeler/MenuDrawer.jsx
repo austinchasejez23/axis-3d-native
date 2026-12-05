@@ -6,7 +6,6 @@ import SettingsPanel from './SettingsPanel';
 import ViewportPanel from './ViewportPanel';
 import MenuColorPicker from './MenuColorPicker';
 import GridCascade from './GridCascade';
-import TransformGizmoCascade from './TransformGizmoCascade';
 import SnapCascade from './SnapCascade';
 import SoundCascade from './SoundCascade';
 import GesturePanel from './GesturePanel';
@@ -61,7 +60,7 @@ export default function MenuDrawer({ open, onClose, backRef, projectName, onRena
   // spot, and the header's back chevron steps back exactly one level.
   const [stack, setStack] = useState([]);
   const [viewportCascade, setViewportCascade] = useState(null);
-  // Where the open Viewport sub-panel (Grid or Transform gizmo) sits: beside its row.
+  // Where the open Viewport sub-panel (Grid) sits: beside its row.
   const [cascadeAnchor, setCascadeAnchor] = useState({ top: 44, width: 196 });
   // How far the sub-panel moves left so its right edge stays on screen.
   const cascadeRef = useRef(null);
@@ -282,7 +281,6 @@ export default function MenuDrawer({ open, onClose, backRef, projectName, onRena
               onColors={() => push('colors')}
               orthographic={display.orthographic}
               onToggleOrthographic={display.onToggleOrthographic}
-              onGizmo={(event) => toggleViewportCascade('gizmo', event)}
             />
           </div>
         );
@@ -374,15 +372,13 @@ export default function MenuDrawer({ open, onClose, backRef, projectName, onRena
             </>)}
           </div>
 
-          {screen === 'viewport' && (viewportCascade === 'grid' || viewportCascade === 'gizmo') && (
+          {screen === 'viewport' && viewportCascade === 'grid' && (
             <div
               ref={cascadeRef}
               className="modeling-sheet absolute z-10 rounded-2xl pointer-events-auto"
               style={{ background: panelStyle.background, top: cascadeAnchor.top, left: `calc(100% + 0.25rem - ${cascadeShift}px)`, width: 'max-content' }}
             >
-              {viewportCascade === 'grid'
-                ? <GridCascade enabled={display.gridVisible} onToggle={display.onToggleGrid} onApply={() => setViewportCascade(null)} />
-                : <TransformGizmoCascade />}
+              <GridCascade enabled={display.gridVisible} onToggle={display.onToggleGrid} onApply={() => setViewportCascade(null)} />
             </div>
           )}
         </div>

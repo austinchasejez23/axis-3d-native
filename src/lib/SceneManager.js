@@ -48,7 +48,6 @@ import { restoreNavigationResolution, updateRenderBoostTriangleLoad, resetRender
 import { queueCameraMotion, releaseCameraMotion, stopCameraMotion, updateCameraMotion, tweenCameraTo } from '@/lib/cameraMotion';
 import { bridgeSelection } from '@/lib/bridgeTools';
 import { applyFocusRenderBoost } from '@/lib/focusRenderBoost';
-import { updateObjectAxisArrows, disposeObjectAxisArrows } from '@/lib/objectAxisArrows';
 import { updateTransformHandles, disposeTransformHandles } from '@/lib/transformHandles';
 import updateSceneShadowBounds from '@/lib/sceneShadowBounds';
 import cloneObjects from '@/lib/cloneObjects';
@@ -3086,7 +3085,6 @@ export class SceneManager {
       updateSceneShadowBounds(this);
       this.updateReflections?.();
       this.updateSceneLightGizmos?.();
-      updateObjectAxisArrows(this);
       updateTransformHandles(this);
       updateDrawFaceGrid(this);
       this._updateSelectionReveal();
@@ -3184,9 +3182,10 @@ export class SceneManager {
   captureThumbnail(size = 256) {
     const hlVisible = this.highlightGroup.visible;
     this.highlightGroup.visible = false;
-    /** @type {Array<[THREE.Group, boolean]>} */
-    const arrows = [...(this.objectAxisArrows?.values() || [])].map((group) => [group, group.visible]);
-    for (const [group] of arrows) group.visible = false;
+    // The manipulator's handles stay out of the preview too.
+    const handles = this._handles?.root;
+    const handlesVisible = !!handles?.visible;
+    if (handles) handles.visible = false;
     // Called between frames too: bring the shadow maps and paint up to date first.
     updateShadowMapNeeds(this);
     uploadPaintStrokes(this);
@@ -3198,7 +3197,7 @@ export class SceneManager {
     canvas.height = Math.max(1, Math.round(src.height * scale));
     canvas.getContext('2d').drawImage(src, 0, 0, canvas.width, canvas.height);
     this.highlightGroup.visible = hlVisible;
-    for (const [group, visible] of arrows) group.visible = visible;
+    if (handles) handles.visible = handlesVisible;
     this.renderer.render(this.scene, this.camera);
     return canvas.toDataURL('image/jpeg', 0.7);
   }
@@ -3293,7 +3292,6 @@ export class SceneManager {
     document.removeEventListener('fullscreenchange', this._handleViewportResume);
     this.disposeSceneLights?.();
     this.exitDrawMode();
-    disposeObjectAxisArrows(this);
     disposeTransformHandles(this);
 
     // Release scene-owned GPU resources before disposing the renderer. Do not

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Axis3D, MoveHorizontal, RotateCw, Scaling } from 'lucide-react';
+import { MoveHorizontal, RotateCw, Scaling } from 'lucide-react';
+import ManipulatorIcon from './ManipulatorIcon';
 import { useTheme, theme } from '@/lib/theme';
 import { helpIntercept } from '@/lib/helpMode';
 import { releasedOver } from '@/lib/buttonTaps';
@@ -110,7 +111,7 @@ export default function HandleModeButtons({ managerRef, coverRef = undefined, hi
     >
       <button {...tapProps('handles', toggle)} aria-label="Toggle manipulator" aria-pressed={handleModeEnabled} style={style(handleModeEnabled)} className={button}>
         {notice === 'Manipulator' && <span className={name}>Manipulator</span>}
-        <Axis3D className="w-5 h-5 shrink-0" strokeWidth={2} />
+        <ManipulatorIcon className="w-5 h-5 shrink-0" strokeWidth={1.6} />
       </button>
       {handleModeEnabled && TOOLS.map((tool) => {
         const blocked = !applies(tool.id);
