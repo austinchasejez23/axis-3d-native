@@ -1,6 +1,6 @@
 // Icon of the manipulator toggle: a cube with three arrows pointing out from
 // it, like the move handles the manipulator puts on a selection.
-export default function ManipulatorIcon({ className = '', strokeWidth = 2, style }) {
+export default function ManipulatorIcon({ className = '', strokeWidth = 2, style = undefined }) {
   return (
     <svg className={className} style={style} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <path d="M12 7.6l4.2 2.4v4.8L12 17.2l-4.2-2.4V10z" />
