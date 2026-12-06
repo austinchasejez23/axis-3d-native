@@ -103,6 +103,19 @@ function transformKey(manager) {
   return key;
 }
 
+// Where the handles sit: the point the selection turns and scales around.
+// An object turns around its own turning point (the average of its face
+// centers), which on a lopsided shape is away from the middle of its bounds;
+// with the handles at the bounds' middle the object swung around beside them.
+function handleCenter(manager) {
+  if (!manager.isGroupMode() && manager.selection?.type === 'object') {
+    const mesh = manager.getMesh(manager.selection.meshId);
+    const pivot = mesh && manager.objectRotationPivot(mesh);
+    if (pivot) return pivot.applyMatrix4(manager.getWorldMatrix(mesh));
+  }
+  return manager.getSelectionCenter().clone();
+}
+
 function selectionInfo(manager, force = false) {
   const key = `${manager.selectionKey()}|${manager.selectionMode}|${manager.editVersion || 0}|${manager.undoStack?.length || 0}|${manager.redoStack?.length || 0}|${transformKey(manager)}`;
   const now = performance.now();
@@ -119,7 +132,7 @@ function selectionInfo(manager, force = false) {
       has = sel.type === 'object' || points > 0;
     }
   }
-  const info = { key, at: now, has, points, center: has ? manager.getSelectionCenter().clone() : null };
+  const info = { key, at: now, has, points, center: has ? handleCenter(manager) : null };
   manager._handleSelection = info;
   return info;
 }
@@ -165,7 +178,7 @@ function worldPerPixel(manager, point) {
 }
 
 function frame(manager, force = false) {
-  const center = selectionInfo(manager, force).center?.clone() || manager.getSelectionCenter().clone();
+  const center = selectionInfo(manager, force).center?.clone() || handleCenter(manager);
   const q = selectionQuaternion(manager);
   const length = worldPerPixel(manager, center) * handlePx();
   const axes = AXES.map((axis) => ({ ...axis, world: axis.dir.clone().applyQuaternion(q).normalize() }));
@@ -291,6 +304,19 @@ function placeBands(manager, handles, f) {
   }
 }
 
+// While a ring is dragged its band turns with the selection, so it stays
+// under the finger instead of holding its place facing the camera.
+const _q = new THREE.Quaternion();
+function followBand(manager, handles, f) {
+  const drag = manager._handleDrag;
+  if (!drag?.committed || drag.hit.kind !== 'axis' || !drag.bandStart) return;
+  const part = handles.parts[drag.hit.axis];
+  const local = drag.bandStart.clone().applyAxisAngle(drag.hit.dir, drag.turned || 0)
+    .applyQuaternion(_q.copy(f.q).invert())
+    .applyQuaternion(_q.copy(part.quaternion).invert());
+  part.userData.band.rotation.y = -Math.atan2(local.z, local.x);
+}
+
 export function updateTransformHandles(manager) {
   const shown = handlesShown(manager);
   let handles = manager._handles;
@@ -309,7 +335,10 @@ export function updateTransformHandles(manager) {
   handles.root.position.copy(f.center);
   handles.root.quaternion.copy(f.q);
   handles.root.scale.setScalar(f.length);
-  if (tool === 'rotate') placeBands(manager, handles, f);
+  if (tool === 'rotate') {
+    placeBands(manager, handles, f);
+    followBand(manager, handles, f);
+  }
   handles.root.updateMatrixWorld(true);
   manager.renderer.getSize(_resolution);
   const drag = manager._handleDrag?.committed ? manager._handleDrag.hit : null;
@@ -503,6 +532,13 @@ function commit(manager) {
     }
     const len = Math.hypot(tx, ty) || 1;
     drag.tangent = { x: tx / len, y: ty / len };
+    // Where the grabbed band's middle points, in the world, so it can turn
+    // with the selection during the drag.
+    const handles = manager._handles;
+    const part = handles?.parts[drag.hit.axis];
+    drag.turned = 0;
+    drag.bandStart = part ? new THREE.Vector3(Math.cos(-part.userData.band.rotation.y), 0, Math.sin(-part.userData.band.rotation.y))
+      .applyQuaternion(part.quaternion).applyQuaternion(handles.root.quaternion).normalize() : null;
     // A ring seen from the front or at an angle turns with the finger going
     // round it, like a dial: the finger's spot is found on the ring's own
     // plane, so the band stays under the finger. Seen nearly edge-on the ring
@@ -541,7 +577,7 @@ export function updateHandleDrag(manager, x, y) {
   if (hit.kind === 'center' && tool === 'move') {
     // Free move: the selection follows the finger across the screen.
     const delta = manager.screenToWorldDrag(drag.startX, drag.startY, x, y, origin).multiplyScalar(precision);
-    manager.translateSelection(origin.clone().add(delta).sub(manager.getSelectionCenter()));
+    manager.translateSelection(origin.clone().add(delta).sub(handleCenter(manager)));
   } else if (hit.kind === 'center' && tool === 'rotate') {
     // Free rotate: the selection turns the way the finger moves, as if the
     // finger rolled it: right turns its front to the right, down turns it
@@ -570,7 +606,7 @@ export function updateHandleDrag(manager, x, y) {
     const t = lineParam(manager, origin, hit.dir, x, y);
     if (t0 == null || t == null) return true;
     const target = origin.clone().addScaledVector(hit.dir, (t - t0) * precision);
-    manager.translateSelection(target.sub(manager.getSelectionCenter()));
+    manager.translateSelection(target.sub(handleCenter(manager)));
   } else if (tool === 'rotate') {
     let step;
     if (drag.dial) {
@@ -591,6 +627,7 @@ export function updateHandleDrag(manager, x, y) {
       drag.lastAngle = angle;
     }
     if (step) {
+      drag.turned += step;
       manager.rotateSelectionAroundAxis(step, hit.dir);
       manager.activeRotation = (manager.activeRotation || 0) + step;
     }
