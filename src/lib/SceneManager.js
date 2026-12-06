@@ -223,11 +223,13 @@ export class SceneManager {
     this.sculptTool = null;
     this.sculptStroke = null;
     // Handle mode (transformHandles.js): the drawn handles, the drag in
-    // progress, the finger dragging it, and the cached selection center.
+    // progress, the finger dragging it, the cached selection center, and the
+    // rings' own directions.
     this._handles = null;
     this._handleDrag = null;
     this._handlePointerId = null;
     this._handleSelection = null;
+    this._ringFrame = null;
 
     this.undoStack = [];
     this.redoStack = [];
@@ -1953,7 +1955,9 @@ export class SceneManager {
     this._snappingScale = false;
   }
 
-  scaleSelection(factor) {
+  // `pivot` (world): scale an object around that point instead of its own
+  // turning point. The manipulator passes its center.
+  scaleSelection(factor, pivot = null) {
     if (this.isGroupMode()) { this.scaleGroup(factor); return; }
     const sel = this.selection;
     const mesh = this.getMesh(sel.meshId);
@@ -1961,6 +1965,7 @@ export class SceneManager {
     if (sel.type === 'object') {
       // Scale around the object's own center, not its local origin.
       this.recenterOrigin(mesh);
+      if (pivot) mesh.position.sub(pivot).multiplyScalar(factor).add(pivot);
       // Unlimited: no floor or ceiling on the scale.
       mesh.scale.multiplyScalar(factor);
       this.updateObjectTransform(mesh.id);
@@ -2096,7 +2101,9 @@ export class SceneManager {
     this.updateHud();
   }
 
-  scaleSelectionAxis(axis, factor) {
+  // `pivot` (world): stretch an object about that point instead of its own
+  // turning point. The manipulator passes its center.
+  scaleSelectionAxis(axis, factor, pivot = null) {
     if (this.isGroupMode()) { this.scaleGroupAxis(axis, factor); return; }
     const sel = this.selection;
     if (!sel) return;
@@ -2105,6 +2112,11 @@ export class SceneManager {
     if (sel.type === 'object') {
       // Scale around the object's own center, not its local origin.
       this.recenterOrigin(mesh);
+      if (pivot) {
+        const dir = new THREE.Vector3(axis === 'x' ? 1 : 0, axis === 'y' ? 1 : 0, axis === 'z' ? 1 : 0)
+          .applyQuaternion(new THREE.Quaternion().setFromEuler(mesh.rotation));
+        mesh.position.addScaledVector(dir, mesh.position.clone().sub(pivot).dot(dir) * (factor - 1));
+      }
       // Unlimited: no floor or ceiling on the scale.
       mesh.scale[axis] = mesh.scale[axis] * factor;
       this.updateObjectTransform(mesh.id);
@@ -2132,7 +2144,9 @@ export class SceneManager {
     this.updateHud();
   }
 
-  rotateSelectionAroundAxis(angle, axisVec) {
+  // `pivot` (world): turn an object around that point instead of its own
+  // turning point. The manipulator passes its center.
+  rotateSelectionAroundAxis(angle, axisVec, pivot = null) {
     angle = snapAngleDelta(this, angle);
     if (angle === 0) return;
     if (this.isGroupMode()) { this.rotateGroupAroundAxis(angle, axisVec); return; }
@@ -2143,6 +2157,7 @@ export class SceneManager {
     if (sel.type === 'object') {
       // Pivot around the object's own center, not its local origin.
       this.recenterOrigin(mesh);
+      if (pivot) mesh.position.sub(pivot).applyQuaternion(q).add(pivot);
       const curQ = new THREE.Quaternion().setFromEuler(mesh.rotation);
       curQ.premultiply(q);
       const { x, y, z, order } = mesh.rotation;

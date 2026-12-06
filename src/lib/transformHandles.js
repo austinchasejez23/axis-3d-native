@@ -103,19 +103,6 @@ function transformKey(manager) {
   return key;
 }
 
-// Where the handles sit: the point the selection turns and scales around.
-// An object turns around its own turning point (the average of its face
-// centers), which on a lopsided shape is away from the middle of its bounds;
-// with the handles at the bounds' middle the object swung around beside them.
-function handleCenter(manager) {
-  if (!manager.isGroupMode() && manager.selection?.type === 'object') {
-    const mesh = manager.getMesh(manager.selection.meshId);
-    const pivot = mesh && manager.objectRotationPivot(mesh);
-    if (pivot) return pivot.applyMatrix4(manager.getWorldMatrix(mesh));
-  }
-  return manager.getSelectionCenter().clone();
-}
-
 function selectionInfo(manager, force = false) {
   const key = `${manager.selectionKey()}|${manager.selectionMode}|${manager.editVersion || 0}|${manager.undoStack?.length || 0}|${manager.redoStack?.length || 0}|${transformKey(manager)}`;
   const now = performance.now();
@@ -132,7 +119,7 @@ function selectionInfo(manager, force = false) {
       has = sel.type === 'object' || points > 0;
     }
   }
-  const info = { key, at: now, has, points, center: has ? handleCenter(manager) : null };
+  const info = { key, at: now, has, points, center: has ? manager.getSelectionCenter().clone() : null };
   manager._handleSelection = info;
   return info;
 }
@@ -177,9 +164,35 @@ function worldPerPixel(manager, point) {
   return (2 * depth * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / Math.max(1, _resolution.y);
 }
 
+// The rings' directions. They line up with the selection when it is made,
+// then stay put: turning one ring with the manipulator only moves that ring,
+// not the others with it. They line up again when the selection changes or
+// its rotation is changed some other way (Reset orientation, typed values,
+// undo or redo).
+function ringQuaternion(manager) {
+  const live = selectionQuaternion(manager);
+  const key = `${manager.selectionKey()}|${manager.selectionMode}|${manager.isGroupMode() ? 'group' : ''}`;
+  let rings = manager._ringFrame;
+  if (!rings || rings.key !== key) {
+    rings = manager._ringFrame = { key, q: live.clone(), seen: live.clone() };
+  } else if (manager._handleDrag?.committed) {
+    rings.seen.copy(live);
+  } else if (live.angleTo(rings.seen) > 1e-6) {
+    rings.q.copy(live);
+    rings.seen.copy(live);
+  }
+  return rings.q.clone();
+}
+
+// After a manipulator drag the selection's new rotation is the rings' own
+// doing, so it doesn't line them up again.
+function ringsSeeDrag(manager) {
+  if (manager._ringFrame) manager._ringFrame.seen.copy(selectionQuaternion(manager));
+}
+
 function frame(manager, force = false) {
-  const center = selectionInfo(manager, force).center?.clone() || handleCenter(manager);
-  const q = selectionQuaternion(manager);
+  const center = selectionInfo(manager, force).center?.clone() || manager.getSelectionCenter().clone();
+  const q = theme.handleTool === 'rotate' ? ringQuaternion(manager) : selectionQuaternion(manager);
   const length = worldPerPixel(manager, center) * handlePx();
   const axes = AXES.map((axis) => ({ ...axis, world: axis.dir.clone().applyQuaternion(q).normalize() }));
   return { center, q, length, axes };
@@ -577,7 +590,7 @@ export function updateHandleDrag(manager, x, y) {
   if (hit.kind === 'center' && tool === 'move') {
     // Free move: the selection follows the finger across the screen.
     const delta = manager.screenToWorldDrag(drag.startX, drag.startY, x, y, origin).multiplyScalar(precision);
-    manager.translateSelection(origin.clone().add(delta).sub(handleCenter(manager)));
+    manager.translateSelection(origin.clone().add(delta).sub(manager.getSelectionCenter()));
   } else if (hit.kind === 'center' && tool === 'rotate') {
     // Free rotate: the selection turns the way the finger moves, as if the
     // finger rolled it: right turns its front to the right, down turns it
@@ -591,7 +604,7 @@ export function updateHandleDrag(manager, x, y) {
     const up = new THREE.Vector3().setFromMatrixColumn(manager.camera.matrixWorld, 1);
     const axis = up.multiplyScalar(dx).addScaledVector(right, dy).normalize();
     const angle = (travel / handlePx()) * precision;
-    manager.rotateSelectionAroundAxis(angle, axis);
+    manager.rotateSelectionAroundAxis(angle, axis, origin);
     manager.activeRotation = (manager.activeRotation || 0) + angle;
   } else if (hit.kind === 'center' && tool === 'scale') {
     // Even scale: dragging right or up grows the selection, left or down
@@ -600,13 +613,13 @@ export function updateHandleDrag(manager, x, y) {
     const ratio = Math.max(0.01, 1 + (along / handlePx()) * precision);
     const factor = ratio / drag.lastRatio;
     drag.lastRatio = ratio;
-    if (Math.abs(factor - 1) > 1e-6) manager.scaleSelection(factor);
+    if (Math.abs(factor - 1) > 1e-6) manager.scaleSelection(factor, origin);
   } else if (tool === 'move') {
     const t0 = lineParam(manager, origin, hit.dir, drag.startX, drag.startY);
     const t = lineParam(manager, origin, hit.dir, x, y);
     if (t0 == null || t == null) return true;
     const target = origin.clone().addScaledVector(hit.dir, (t - t0) * precision);
-    manager.translateSelection(target.sub(handleCenter(manager)));
+    manager.translateSelection(target.sub(manager.getSelectionCenter()));
   } else if (tool === 'rotate') {
     let step;
     if (drag.dial) {
@@ -628,7 +641,7 @@ export function updateHandleDrag(manager, x, y) {
     }
     if (step) {
       drag.turned += step;
-      manager.rotateSelectionAroundAxis(step, hit.dir);
+      manager.rotateSelectionAroundAxis(step, hit.dir, origin);
       manager.activeRotation = (manager.activeRotation || 0) + step;
     }
   } else if (tool === 'scale') {
@@ -644,7 +657,7 @@ export function updateHandleDrag(manager, x, y) {
     const factor = target / current;
     if (Math.abs(factor - 1) < 1e-6) return true;
     const sel = manager.selection;
-    if (manager.isGroupMode() || sel.type === 'object') manager.scaleSelectionAxis(hit.axis, factor);
+    if (manager.isGroupMode() || sel.type === 'object') manager.scaleSelectionAxis(hit.axis, factor, origin);
     else scaleSubAlong(manager, hit.dir, factor);
   }
   return true;
@@ -659,6 +672,7 @@ export function endHandleDrag(manager) {
   manager.activeRotation = 0;
   manager.activeRotationAxis = null;
   manager.rotatePivot = null;
+  if (drag.committed) ringsSeeDrag(manager);
   manager.updateHud();
   return true;
 }
