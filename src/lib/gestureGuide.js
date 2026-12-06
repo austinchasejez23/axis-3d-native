@@ -22,5 +22,16 @@ export const GUIDE_SECTIONS = [
       'Slide two fingers in the same direction over selected geometry to scale along the direction of the gesture.',
     ],
   },
+  {
+    title: 'Manipulator',
+    items: [
+      'Tap the Manipulator button on the right, under the X/Y/Z axes, to turn it on. Move, Rotate and Scale show under it.',
+      'Move: drag an arrowhead to move along that arrow.',
+      'Rotate: drag the thick part of a ring around the middle to rotate on that ring.',
+      'Scale: drag a cube to stretch or shrink that way.',
+      'The dot in the middle moves freely in Move, rotates freely in Rotate, and scales evenly in Scale.',
+      'While it is on, dragging, twisting or pinching on the selection moves the camera instead.',
+    ],
+  },
 
 ];

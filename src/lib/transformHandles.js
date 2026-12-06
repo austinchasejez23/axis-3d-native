@@ -57,6 +57,11 @@ const BAND_SIDES = {
 // How much better the other side must face the camera before the band swaps,
 // so it doesn't flicker when both face it about equally.
 const SWAP_MARGIN = 0.12;
+// Rings facing the camera more than this turn like a dial (see commit).
+const DIAL_MIN_FACING = 0.2;
+// Closer to the center than this, the finger's angle around it is too jumpy
+// to turn by.
+const DIAL_DEAD_PX = 12;
 
 const _v = new THREE.Vector3();
 const _resolution = new THREE.Vector2();
@@ -486,6 +491,19 @@ function commit(manager) {
     }
     const len = Math.hypot(tx, ty) || 1;
     drag.tangent = { x: tx / len, y: ty / len };
+    // A ring seen from the front or at an angle turns with the finger going
+    // round its center, like a dial, so the band stays under the finger.
+    // Seen nearly edge-on it is a flat line on screen, so then the finger
+    // pushes it along the band instead.
+    const c = toScreen(manager, drag.origin);
+    const facing = drag.hit.dir.dot(towardCamera(manager, drag.origin));
+    drag.dial = Math.abs(facing) > DIAL_MIN_FACING ? {
+      x: c.x, y: c.y,
+      last: Math.atan2(drag.startY - c.y, drag.startX - c.x),
+      // On screen y runs down, so an anticlockwise turn lowers the angle;
+      // a ring facing the camera turns forward anticlockwise.
+      sign: facing > 0 ? -1 : 1,
+    } : null;
   }
   if (tool === 'scale') {
     const c = toScreen(manager, drag.origin);
@@ -544,11 +562,24 @@ export function updateHandleDrag(manager, x, y) {
     const target = origin.clone().addScaledVector(hit.dir, (t - t0) * precision);
     manager.translateSelection(target.sub(manager.getSelectionCenter()));
   } else if (tool === 'rotate') {
-    // One ring radius of finger travel along the ring turns one radian.
-    const along = (x - drag.startX) * drag.tangent.x + (y - drag.startY) * drag.tangent.y;
-    const angle = (along / handlePx()) * precision;
-    const step = angle - drag.lastAngle;
-    drag.lastAngle = angle;
+    let step;
+    if (drag.dial) {
+      // The turn follows the finger's angle around the center.
+      const dial = drag.dial;
+      if (Math.hypot(x - dial.x, y - dial.y) < DIAL_DEAD_PX) return true;
+      const angle = Math.atan2(y - dial.y, x - dial.x);
+      let delta = angle - dial.last;
+      if (delta > Math.PI) delta -= Math.PI * 2;
+      if (delta < -Math.PI) delta += Math.PI * 2;
+      dial.last = angle;
+      step = delta * dial.sign * precision;
+    } else {
+      // Edge-on: one ring radius of finger travel along the band turns one radian.
+      const along = (x - drag.startX) * drag.tangent.x + (y - drag.startY) * drag.tangent.y;
+      const angle = (along / handlePx()) * precision;
+      step = angle - drag.lastAngle;
+      drag.lastAngle = angle;
+    }
     if (step) {
       manager.rotateSelectionAroundAxis(step, hit.dir);
       manager.activeRotation = (manager.activeRotation || 0) + step;

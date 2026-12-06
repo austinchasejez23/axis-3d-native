@@ -20,6 +20,7 @@ export const HELP_BASICS = [
   'Grid size and step: tap Grid in Menu > Viewport. Typed values apply with the check mark.',
   'Toggle Grid, Orthographic, Tool labels, Wireframe and Dimensions: Menu > Viewport.',
   'Open the settings for Free Transform, Snapping and Resistance: double-tap the button.',
+  'Move, rotate and scale with handles: tap the Manipulator button on the right, under the X/Y/Z axes, then pick Move, Rotate or Scale under it.',
 ];
 
 // Gestures page: [name, description].
@@ -35,6 +36,7 @@ export const HELP_GESTURES = [
   ['Rotate', 'Twist two fingers.'],
   ['Scale', 'Pinch two fingers.'],
   ['Scale along one direction', 'Move two fingers along that direction.'],
+  ['With the Manipulator on', 'Move, rotate and scale with the handles instead. Dragging, twisting or pinching on the selection moves the camera.'],
 ];
 
 // Materials page: the Paint, Material and Texture tabs of the Materials panel.
@@ -163,10 +165,10 @@ const SIDE = [
   { key: 'side:snap', side: 'snap', label: 'Snapping', icon: Magnet, desc: `Snaps movement to set distances and angles. Double-tap to open its settings panel: distance and angle. They are also in Menu > Settings > Snapping.` },
   { key: 'side:precision', side: 'precision', label: 'Resistance', icon: ResistanceIcon, desc: `Adds resistance to moving, turning and scaling for finer control. Double-tap to open its settings panel: at 50% the selection moves 1/4 as far as your finger, at 80% 1/25.` },
   { key: 'side:focus', side: 'focus', label: 'Focus', icon: Crosshair, desc: 'Re-centers the camera on the selection.' },
-  { key: 'side:handles', side: 'handles', label: 'Manipulator', icon: ManipulatorIcon, desc: 'Turns the manipulator on or off. While on, the selection is moved, turned and resized only with its handles; touch gestures on it move the camera instead. Drag the center dot to move the selection freely in Move, turn it freely in Rotate, or scale it evenly in Scale. Move, Rotate and Scale show under this button while it is on.' },
-  { key: 'side:handle-move', side: 'handle-move', label: 'Move', icon: MoveHorizontal, desc: 'Shows arrows on the selection. Drag an arrow tip to move the selection along that axis.' },
-  { key: 'side:handle-rotate', side: 'handle-rotate', label: 'Rotate', icon: RotateCw, desc: 'Shows rings around the selection. Drag a ring\'s thick band to turn the selection around that axis.' },
-  { key: 'side:handle-scale', side: 'handle-scale', label: 'Scale', icon: Scaling, desc: 'Shows cube handles on the selection. Drag a cube to stretch or shrink the selection along that axis.' },
+  { key: 'side:handles', side: 'handles', label: 'Manipulator', icon: ManipulatorIcon, desc: 'Turns the manipulator on or off. When it is on, you move, rotate and scale the selection with handles, and finger gestures on the selection move the camera instead. Move, Rotate and Scale show under this button. You can switch between them with or without a selection.' },
+  { key: 'side:handle-move', side: 'handle-move', label: 'Move', icon: MoveHorizontal, desc: 'Shows arrows on the selection. Drag an arrowhead to move the selection along that arrow. Drag the dot in the middle to move it freely.' },
+  { key: 'side:handle-rotate', side: 'handle-rotate', label: 'Rotate', icon: RotateCw, desc: 'Shows rings around the selection. Drag the thick part of a ring around the middle to rotate the selection on that ring. Drag the dot in the middle to rotate it freely in any direction.' },
+  { key: 'side:handle-scale', side: 'handle-scale', label: 'Scale', icon: Scaling, desc: 'Shows cubes on the selection. Drag a cube out to stretch the selection that way, or in to shrink it. Drag the dot in the middle to scale it evenly: right or up makes it bigger, left or down makes it smaller.' },
 ];
 
 // Tools grouped by mode: Object, Face, Edge, Vertex, General, then the side buttons.

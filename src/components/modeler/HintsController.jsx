@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useTheme } from '@/lib/theme';
+import { useTheme, theme } from '@/lib/theme';
 import { HINTS, hintPending, hintShows, countHintShown, completeHint } from '@/lib/hints';
 import HintBubble from './HintBubble';
 
@@ -195,11 +195,13 @@ export default function HintsController({ managerRef, selectionMode, modeToolsOp
   }, [show, selectionRect, managerRef]);
 
   // The first drag of a selection ends: twist and pinch, at the selection.
+  // Not while the manipulator is on: then twisting and pinching move the
+  // camera, and the handles do the turning and scaling.
   const lastAction = useRef(action);
   useEffect(() => {
     const before = lastAction.current;
     lastAction.current = action;
-    if (before !== 'move' || action !== 'idle') return undefined;
+    if (before !== 'move' || action !== 'idle' || theme.handleModeEnabled) return undefined;
     const timer = setTimeout(() => {
       if (live.current.idle && live.current.hasSelection) show('twistPinch', selectionRect, 'top');
     }, 600);
