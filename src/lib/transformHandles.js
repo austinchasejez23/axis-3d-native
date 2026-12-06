@@ -57,7 +57,7 @@ const BAND_SIDES = {
 // How much better the other side must face the camera before the band swaps,
 // so it doesn't flicker when both face it about equally.
 const SWAP_MARGIN = 0.12;
-// Rings facing the camera more than this turn like a dial (see commit).
+// Rings facing the camera more than this turn like a dial (see the drag start).
 const DIAL_MIN_FACING = 0.2;
 // Closer to the center than this, the finger's angle around it is too jumpy
 // to turn by.
@@ -385,6 +385,18 @@ function rayAt(manager, x, y) {
   return _raycaster.ray;
 }
 
+// The direction, on the plane of the ring being dragged, from its center to
+// the spot under the finger; null when the finger's ray misses the plane.
+const _plane = new THREE.Plane();
+function ringPlanePoint(manager, drag, x, y) {
+  _plane.setFromNormalAndCoplanarPoint(drag.hit.dir, drag.origin);
+  const at = rayAt(manager, x, y).intersectPlane(_plane, new THREE.Vector3());
+  if (!at) return null;
+  const v = at.sub(drag.origin);
+  const len = v.length();
+  return len > 1e-9 ? v.divideScalar(len) : null;
+}
+
 // Where along the line through `origin` in direction `dir` the screen point
 // lands (the line point closest to the ray under the finger).
 function lineParam(manager, origin, dir, x, y) {
@@ -492,18 +504,16 @@ function commit(manager) {
     const len = Math.hypot(tx, ty) || 1;
     drag.tangent = { x: tx / len, y: ty / len };
     // A ring seen from the front or at an angle turns with the finger going
-    // round its center, like a dial, so the band stays under the finger.
-    // Seen nearly edge-on it is a flat line on screen, so then the finger
-    // pushes it along the band instead.
+    // round it, like a dial: the finger's spot is found on the ring's own
+    // plane, so the band stays under the finger. Seen nearly edge-on the ring
+    // is a flat line on screen, so then the finger pushes it along the band.
     const c = toScreen(manager, drag.origin);
     const facing = drag.hit.dir.dot(towardCamera(manager, drag.origin));
-    drag.dial = Math.abs(facing) > DIAL_MIN_FACING ? {
-      x: c.x, y: c.y,
-      last: Math.atan2(drag.startY - c.y, drag.startX - c.x),
-      // On screen y runs down, so an anticlockwise turn lowers the angle;
-      // a ring facing the camera turns forward anticlockwise.
-      sign: facing > 0 ? -1 : 1,
-    } : null;
+    drag.dial = null;
+    if (Math.abs(facing) > DIAL_MIN_FACING) {
+      const start = ringPlanePoint(manager, drag, drag.startX, drag.startY);
+      drag.dial = { x: c.x, y: c.y, last: start || radius.normalize() };
+    }
   }
   if (tool === 'scale') {
     const c = toScreen(manager, drag.origin);
@@ -564,15 +574,15 @@ export function updateHandleDrag(manager, x, y) {
   } else if (tool === 'rotate') {
     let step;
     if (drag.dial) {
-      // The turn follows the finger's angle around the center.
+      // The turn is the angle, on the ring's plane, from where the finger
+      // was to where it is now.
       const dial = drag.dial;
       if (Math.hypot(x - dial.x, y - dial.y) < DIAL_DEAD_PX) return true;
-      const angle = Math.atan2(y - dial.y, x - dial.x);
-      let delta = angle - dial.last;
-      if (delta > Math.PI) delta -= Math.PI * 2;
-      if (delta < -Math.PI) delta += Math.PI * 2;
-      dial.last = angle;
-      step = delta * dial.sign * precision;
+      const now = ringPlanePoint(manager, drag, x, y);
+      if (!now) return true;
+      const delta = Math.atan2(hit.dir.dot(dial.last.clone().cross(now)), dial.last.dot(now));
+      dial.last = now;
+      step = delta * precision;
     } else {
       // Edge-on: one ring radius of finger travel along the band turns one radian.
       const along = (x - drag.startX) * drag.tangent.x + (y - drag.startY) * drag.tangent.y;
