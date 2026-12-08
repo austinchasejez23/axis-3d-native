@@ -25,7 +25,7 @@ export const GUIDE_SECTIONS = [
   {
     title: 'Manipulator',
     items: [
-      'Tap the Manipulator button on the right, under the X/Y/Z axes, to turn it on. Move, Rotate and Scale show under it.',
+      'Tap the Manipulator button on the right, under Reset orientation, to turn it on. Move, Rotate and Scale show under it.',
       'Move: drag an arrowhead to move along that arrow.',
       'Rotate: drag the thick part of a ring around the middle to rotate on that ring.',
       'Scale: drag a cube to stretch or shrink that way.',

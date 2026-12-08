@@ -22,7 +22,7 @@ const isLandscape = () => {
   return type ? type.startsWith('landscape') : !!window.matchMedia?.('(orientation: landscape)').matches;
 };
 
-export default function TopBar({ onMenu, onUndo, onRedo, clayViewport, transparentViewport, freeTransform, snapping, onToggleClayViewport, onToggleTransparentViewport, onToggleFreeTransform, onToggleSnapping, onOpenFreeTransformPanel, onOpenSnapPanel, onFocus, precision, onTogglePrecision, onOpenPrecisionPanel, onHelp, helpOpen, counter, onOrientationReset, onOpenOrientationPanel, orientationOpen }) {
+export default function TopBar({ onMenu, onUndo, onRedo, clayViewport, transparentViewport, freeTransform, snapping, onToggleClayViewport, onToggleTransparentViewport, onToggleFreeTransform, onToggleSnapping, onOpenFreeTransformPanel, onOpenSnapPanel, onFocus, precision, onTogglePrecision, onOpenPrecisionPanel, onHelp, helpOpen, counter }) {
   const { uiColor, highlightColor, hintsEnabled } = useTheme();
   // New users: the information button now and then flashes three times.
   const [helpFlash, setHelpFlash] = useState(false);
@@ -108,7 +108,7 @@ export default function TopBar({ onMenu, onUndo, onRedo, clayViewport, transpare
         </button>
       </div>
 
-      {/* Fixed handle: stays in place while the seven controls slide left
+      {/* Fixed handle: stays in place while the six controls slide left
           fully out of view. It occupies the original top control position. */}
       <div id="axis-side-handle" className="absolute left-[2px] w-12 rounded-xl pointer-events-auto" style={{ ...PANEL, top: SIDE_HANDLE_TOP }}>
         <button
@@ -124,7 +124,7 @@ export default function TopBar({ onMenu, onUndo, onRedo, clayViewport, transpare
         </button>
       </div>
 
-      {/* Sideways: the seven controls in a row that slides out from behind the
+      {/* Sideways: the six controls in a row that slides out from behind the
           handle's right edge. */}
       {landscape ? (
         <div className="absolute left-[50px] pl-2 pointer-events-none" style={{ top: SIDE_HANDLE_TOP, overflowX: 'clip', overflowY: 'visible' }}>
@@ -142,16 +142,16 @@ export default function TopBar({ onMenu, onUndo, onRedo, clayViewport, transpare
             <ViewportModeButtons row clay={clayViewport} transparent={transparentViewport}
               onClay={onToggleClayViewport} onTransparent={onToggleTransparentViewport} />
             <div className="w-[10px] h-full" aria-hidden="true" />
-            <RenderBoostButtons row orientationOpen={orientationOpen} freeTransform={freeTransform} snapping={snapping}
-              onOrientationReset={onOrientationReset} onOpenOrientationPanel={onOpenOrientationPanel} onToggleFreeTransform={onToggleFreeTransform}
+            <RenderBoostButtons row freeTransform={freeTransform} snapping={snapping}
+              onToggleFreeTransform={onToggleFreeTransform}
               onToggleSnapping={onToggleSnapping} onOpenFreeTransformPanel={onOpenFreeTransformPanel}
               onOpenSnapPanel={onOpenSnapPanel} onFocus={onFocus} precision={precision}
               onTogglePrecision={onTogglePrecision} onOpenPrecisionPanel={onOpenPrecisionPanel} />
           </div>
         </div>
       ) : (
-      /* The seven controls: one background, dividers between buttons, moved
-          down one button space. All seven move together; only the handle stays. */
+      /* The six controls: one background, dividers between buttons, moved
+          down one button space. All six move together; only the handle stays. */
       <div
         id="axis-side-controls"
         ref={sideControlsRef}
@@ -166,8 +166,8 @@ export default function TopBar({ onMenu, onUndo, onRedo, clayViewport, transpare
         <ViewportModeButtons clay={clayViewport} transparent={transparentViewport}
           onClay={onToggleClayViewport} onTransparent={onToggleTransparentViewport} />
         <div className="h-[10px] w-full" aria-hidden="true" />
-        <RenderBoostButtons orientationOpen={orientationOpen} freeTransform={freeTransform} snapping={snapping}
-          onOrientationReset={onOrientationReset} onOpenOrientationPanel={onOpenOrientationPanel} onToggleFreeTransform={onToggleFreeTransform}
+        <RenderBoostButtons freeTransform={freeTransform} snapping={snapping}
+          onToggleFreeTransform={onToggleFreeTransform}
           onToggleSnapping={onToggleSnapping} onOpenFreeTransformPanel={onOpenFreeTransformPanel}
           onOpenSnapPanel={onOpenSnapPanel} onFocus={onFocus} precision={precision}
           onTogglePrecision={onTogglePrecision} onOpenPrecisionPanel={onOpenPrecisionPanel} />

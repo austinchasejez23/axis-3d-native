@@ -167,12 +167,30 @@ export function tweenCameraTo(manager, target, distance) {
   };
 }
 
+// Turn the camera to look from one side (tapping an end of the X/Y/Z axes).
+// The pivot and distance stay; each angle takes the shorter way round.
+export function tweenCameraView(manager, phi, theta) {
+  stopCameraMotion(manager);
+  const near = (from, to) => to + Math.round((from - to) / (Math.PI * 2)) * Math.PI * 2;
+  manager._cameraTween = {
+    fromTarget: manager.cameraTarget.clone(), toTarget: manager.cameraTarget.clone(),
+    fromDist: manager.cameraDist, toDist: manager.cameraDist,
+    fromPhi: manager.cameraPhi, toPhi: near(manager.cameraPhi, phi),
+    fromTheta: manager.cameraTheta, toTheta: near(manager.cameraTheta, theta),
+    start: performance.now(),
+  };
+}
+
 function stepCameraTween(manager, now) {
   const tw = manager._cameraTween;
   const t = Math.min(1, (now - tw.start) / TWEEN_MS);
   const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   manager.cameraTarget.lerpVectors(tw.fromTarget, tw.toTarget, e);
   manager.cameraDist = tw.fromDist * Math.pow(tw.toDist / tw.fromDist, e);
+  if (tw.toPhi !== undefined) {
+    manager.cameraPhi = tw.fromPhi + (tw.toPhi - tw.fromPhi) * e;
+    manager.cameraTheta = tw.fromTheta + (tw.toTheta - tw.fromTheta) * e;
+  }
   pulseNavigationResolution(manager);
   manager.applyCamera();
   if (t >= 1) manager._cameraTween = null;

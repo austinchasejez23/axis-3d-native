@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Move3D, Magnet, Crosshair } from 'lucide-react';
 import ResistanceIcon from './ResistanceIcon';
-import OrientationResetIcon from './OrientationResetIcon';
 import { useTheme } from '@/lib/theme';
 import { helpIntercept } from '@/lib/helpMode';
 import { releasedOver } from '@/lib/buttonTaps';
@@ -17,7 +16,7 @@ const RESISTANCE_HINT = 'Double-tap the Resistance icon for settings';
 
 // `row`: laid out side by side (the sideways side-controls row), with each
 // button's name shown under it instead of beside it.
-export default function RenderBoostButtons({ orientationOpen, onOrientationReset, onOpenOrientationPanel, freeTransform, snapping, onToggleFreeTransform, onToggleSnapping, onOpenFreeTransformPanel, onOpenSnapPanel, onFocus, precision, onTogglePrecision, onOpenPrecisionPanel, group = 'all', row = false }) {
+export default function RenderBoostButtons({ freeTransform, snapping, onToggleFreeTransform, onToggleSnapping, onOpenFreeTransformPanel, onOpenSnapPanel, onFocus, precision, onTogglePrecision, onOpenPrecisionPanel, group = 'all', row = false }) {
   const { uiColor, highlightColor } = useTheme();
   const [notice, setNotice] = useState(null);
   const timerRef = useRef(null);
@@ -76,14 +75,6 @@ export default function RenderBoostButtons({ orientationOpen, onOrientationReset
 
   return (
     <div className={`relative z-10 flex ${row ? 'h-full flex-row' : 'w-full flex-col'} items-center`}>
-      {/* Orientation reset: a tap lines the selection's axes up with the
-          world axes; a double-tap opens its panel. Render boost lives in the
-          menu. */}
-      {(group === 'all' || group === 'visual') && <button {...tapProps('orientation', () => select('Reset orientation', onOrientationReset), onOpenOrientationPanel)} aria-label="Reset orientation" aria-pressed={!!orientationOpen} title="Double-tap to undo an orientation reset" style={style(orientationOpen)} className={button}>
-        {notice === 'Reset orientation' && <span className={name}>Reset orientation</span>}
-        <OrientationResetIcon className="w-5 h-5 shrink-0" />
-      </button>}
-      {group === 'all' && <div className={gap} aria-hidden="true" />}
       {(group === 'all' || group === 'action') && <>
       <button
         {...tapProps('free', handleFreeTap, onOpenFreeTransformPanel)}

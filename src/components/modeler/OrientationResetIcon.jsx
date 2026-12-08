@@ -1,4 +1,4 @@
-// Icon of the Orientation reset button (left side, and in Help).
+// Icon of the Orientation reset button (right side, and in Help).
 export default function OrientationResetIcon({ className = '' }) {
   return (
     <svg className={className} viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">

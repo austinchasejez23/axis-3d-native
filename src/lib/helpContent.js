@@ -2,7 +2,7 @@ import {
   Globe, Scan, Move3D, Magnet, Crosshair, ImagePlus, Palette, Hand, ArrowLeftRight, EyeOff, Grid3x3,
   PaintBucket, Paintbrush, SprayCan, Blend, Pipette, Check, Undo2, Ban, Plus, SlidersHorizontal,
   Sun, Spline, RotateCcw, Image, FlipHorizontal2, Box, LayoutGrid,
-  MoveHorizontal, RotateCw, Scaling,
+  MoveHorizontal, RotateCw, Scaling, Axis3d,
 } from 'lucide-react';
 import { ProtractorIcon, MeasureIcon } from '@/lib/toolIcons';
 import ResistanceIcon from '@/components/modeler/ResistanceIcon';
@@ -20,7 +20,7 @@ export const HELP_BASICS = [
   'Grid size and step: tap Grid in Menu > Viewport. Typed values apply with the check mark.',
   'Toggle Grid, Orthographic, Tool labels, Wireframe and Dimensions: Menu > Viewport.',
   'Open the settings for Free Transform, Snapping and Resistance: double-tap the button.',
-  'Move, rotate and scale with handles: tap the Manipulator button on the right, under the X/Y/Z axes, then pick Move, Rotate or Scale under it.',
+  'Move, rotate and scale with handles: tap the Manipulator button on the right, under Reset orientation, then pick Move, Rotate or Scale under it.',
 ];
 
 // Gestures page: [name, description].
@@ -82,14 +82,13 @@ export const HELP_MATERIALS = [
   },
 ];
 
-const SP = 'Has a settings panel';
 
 // General tools. `aliases` are the other labels a button can show.
 const G = [
   { key: 'reference', label: 'Reference', icon: ImagePlus, desc: 'Imports an image to use as a modeling reference.' },
-  { key: 'materials', label: 'Materials', icon: Palette, desc: `Applies colors, materials and textures to objects. ${SP}: Paint, Material and Texture.` },
-  { key: 'sculpt', label: 'Sculpt', icon: Hand, desc: `Pushes, pulls and smooths the surface as you drag across it; a touch just off an object's edge still sculpts it. Pull draws the surface toward the camera and Push presses it away. Stays open until its X or another tool. ${SP}: brush, size, intensity, axes, and Undo for the last stroke.` },
-  { key: 'free_transform', label: 'Free Transform', icon: Move3D, desc: `Moves, rotates and scales the selection directly by touch. ${SP}: move, rotate and scale values.` },
+  { key: 'materials', label: 'Materials', icon: Palette, desc: `Applies colors, materials and textures to objects.` },
+  { key: 'sculpt', label: 'Sculpt', icon: Hand, desc: `Pushes, pulls and smooths the surface as you drag across it; a touch just off an object's edge still sculpts it. Pull draws the surface toward the camera and Push presses it away. Stays open until its X or another tool.` },
+  { key: 'free_transform', label: 'Free Transform', icon: Move3D, desc: `Moves, rotates and scales the selection directly by touch.` },
   { key: 'protractor', label: 'Protractor', icon: ProtractorIcon, desc: 'Shows the angle of the selected edge relative to vertical.' },
   { key: 'measure', label: 'Measure', icon: MeasureIcon, desc: 'Measures the distance between two tapped points.' },
   { key: 'convert', label: 'Convert', icon: ArrowLeftRight, desc: 'Converts the selection between object, face, edge and vertex. Its list opens above the button, or in the nearest clear space when something is in the way.' },
@@ -110,13 +109,13 @@ const desc = {
     intersect: 'Keeps only the volume where two objects overlap. In its panel, select an object and tap Add under First object, select the other and tap Add under Second object, then tap Intersect.',
     smooth: 'Relaxes vertices to even out the surface.',
     clone: 'Duplicates the selected object.',
-    radial_array: `Duplicates the object in a circle around an axis. ${SP}: count, radius (in your unit), axis and follow.`,
-    linear_array: `Duplicates the object in a straight line. ${SP}: count, distance between (the space between copies: 0 has them touching, below 0 overlaps them), direction and reverse.`,
+    radial_array: `Duplicates the object in a circle around an axis.`,
+    linear_array: `Duplicates the object in a straight line.`,
     lock: 'Locks the selected objects so they can\'t be edited. With nothing selected the button becomes Unlock, which releases every locked object.',
     delete: 'Deletes the selected object.',
   },
   face: {
-    draw_face: `Draws an outline to create a new face. ${SP}: axis, grid, straight edge and align.`,
+    draw_face: `Draws an outline to create a new face.`,
     detach: 'Separates the selected faces from the object.',
     clone: 'Duplicates the selected faces.',
     bridge: 'Connects two selected faces with new geometry.',
@@ -128,22 +127,22 @@ const desc = {
     create_face_border: 'Creates a face across selected border edges.',
     bridge: 'Connects two selected edges with new geometry.',
     split: 'Divides the selected edges into smaller edges.',
-    draw_cut: `Slices across the model through the points you tap. ${SP}: delete last point and snap.`,
-    bevel: `Rounds or chamfers the selected edges. ${SP}: radius (in your unit), segments, smooth and sweep.`,
+    draw_cut: `Slices across the model through the points you tap.`,
+    bevel: `Rounds or chamfers the selected edges.`,
     extrude: 'Pulls the selected edges out into new faces in the direction you drag them: along one axis, or freely with Free Move on.',
-    select_ring: `Selects a ring of connected edges. ${SP}: skip and offset.`,
-    select_loop: `Selects a continuous loop of edges. ${SP}: skip and offset.`,
-    cut_loop: `Adds an edge loop around the object. ${SP}: cut, center, straight and follow.`,
+    select_ring: `Selects a ring of connected edges.`,
+    select_loop: `Selects a continuous loop of edges.`,
+    cut_loop: `Adds an edge loop around the object.`,
     dissolve: 'Removes the selected edges and merges the faces on either side of each into one face.',
     delete: 'Deletes selected edges that lie between two faces, joining those faces into one. An outer border edge stays.',
   },
   vertex: {
     create_face: 'Creates a face from the selected vertices.',
-    add_vertex: `Adds a vertex on an edge where you tap. ${SP}: center on edge and delete last.`,
+    add_vertex: `Adds a vertex on an edge where you tap.`,
     connect: 'Connects the selected vertices with edges.',
     target_merge: 'Moves a vertex onto a target vertex and merges them.',
     merge: 'Merges the selected vertices at a single point.',
-    bevel: `Rounds the selected corner vertices into a curved corner. ${SP}: radius (in your unit), segments, smooth and sweep.`,
+    bevel: `Rounds the selected corner vertices into a curved corner.`,
     dissolve: 'Removes the selected vertices and merges the faces around each into one face.',
     delete: 'Deletes selected vertices that lie partway along a straight edge. A corner of a face cannot be deleted.',
   },
@@ -155,16 +154,17 @@ const modeEntries = (mode) => TOOLS[mode].pages[0].map((t) => ({
   key: `${mode}:${t.id}`, mode, label: t.label, aliases: ALIASES[t.id] || [], icon: t.icon, desc: desc[mode][t.id],
 }));
 
-const segments = { key: 'object:segments', mode: 'object', label: 'Segments', icon: Grid3x3, desc: `Sets the segment count of a primitive shape. ${SP}.` };
+const segments = { key: 'object:segments', mode: 'object', label: 'Segments', icon: Grid3x3, desc: `Sets the segment count of a primitive shape.` };
 
 const SIDE = [
   { key: 'side:clay', side: 'clay', label: 'Clay', icon: Globe, desc: 'Displays the model in plain clay shading.' },
   { key: 'side:transparent', side: 'transparent', label: 'Transparent', icon: Scan, desc: 'Makes the model see-through.' },
   { key: 'side:orientation', side: 'orientation', label: 'Reset orientation', icon: OrientationResetIcon, desc: `Sets the selected objects' rotation to 0° without moving them, lining their own axes up with the world axes so scaling follows the world axes. With faces, edges or vertices selected, only their rotation values go to 0° and the object isn't changed. Double-tap to open its panel and undo the last reset of an object.` },
   { key: 'side:free', side: 'free', label: 'Free Transform', icon: Move3D, desc: `Turns Free Transform on or off. Double-tap to open its settings panel.` },
-  { key: 'side:snap', side: 'snap', label: 'Snapping', icon: Magnet, desc: `Snaps movement to set distances and angles. Double-tap to open its settings panel: distance and angle. They are also in Menu > Settings > Snapping.` },
+  { key: 'side:snap', side: 'snap', label: 'Snapping', icon: Magnet, desc: `Snaps movement to set distances and angles. Double-tap to open its settings panel. Its settings are also in Menu > Settings > Snapping.` },
   { key: 'side:precision', side: 'precision', label: 'Resistance', icon: ResistanceIcon, desc: `Adds resistance to moving, turning and scaling for finer control. Double-tap to open its settings panel: at 50% the selection moves 1/4 as far as your finger, at 80% 1/25.` },
   { key: 'side:focus', side: 'focus', label: 'Focus', icon: Crosshair, desc: 'Re-centers the camera on the selection.' },
+  { key: 'side:axes', side: 'axes', label: 'X/Y/Z axes', icon: Axis3d, desc: 'Shows which way the camera faces. Tap X, Y or Z to look at the scene from that side.' },
   { key: 'side:handles', side: 'handles', label: 'Manipulator', icon: ManipulatorIcon, desc: 'Turns the manipulator on or off. When it is on, you move, rotate and scale the selection with handles, and finger gestures on the selection move the camera instead. Move, Rotate and Scale show under this button. You can switch between them with or without a selection.' },
   { key: 'side:handle-move', side: 'handle-move', label: 'Move', icon: MoveHorizontal, desc: 'Shows arrows on the selection. Drag an arrowhead to move the selection along that arrow. Drag the dot in the middle to move it freely.' },
   { key: 'side:handle-rotate', side: 'handle-rotate', label: 'Rotate', icon: RotateCw, desc: 'Shows rings around the selection. Drag the thick part of a ring around the middle to rotate the selection on that ring. Drag the dot in the middle to rotate it freely in any direction.' },

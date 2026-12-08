@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { MoveHorizontal, RotateCw, Scaling } from 'lucide-react';
 import ManipulatorIcon from './ManipulatorIcon';
+import OrientationResetIcon from './OrientationResetIcon';
 import { useTheme, theme } from '@/lib/theme';
 import { helpIntercept } from '@/lib/helpMode';
 import { releasedOver } from '@/lib/buttonTaps';
@@ -22,10 +23,11 @@ const isLandscape = () => {
   return type ? type.startsWith('landscape') : !!window.matchMedia?.('(orientation: landscape)').matches;
 };
 
-// Handle mode: the toggle turns the Move / Rotate / Scale handles on. While it
-// is on, the three mode buttons stay out under it (beside it, to its left,
-// when the screen is sideways).
-export default function HandleModeButtons({ managerRef, coverRef = undefined, hidden = false }) {
+// Reset orientation on top, then the manipulator toggle, which turns the Move /
+// Rotate / Scale handles on. While it is on, the three mode buttons stay out
+// under it (beside it, to its left, when the screen is sideways). All share one
+// background.
+export default function HandleModeButtons({ managerRef, coverRef = undefined, hidden = false, onOrientationReset = () => {}, onOpenOrientationPanel = () => {}, orientationOpen = false }) {
   const { uiColor, highlightColor, handleModeEnabled, handleTool } = useTheme();
   const [landscape, setLandscape] = useState(isLandscape);
   useEffect(() => {
@@ -60,8 +62,10 @@ export default function HandleModeButtons({ managerRef, coverRef = undefined, hi
   };
 
   // Begun and ended on the same button: a tap, however the finger shifted.
+  // A second tap soon after on a button with `double` runs that instead.
   const pointerRef = useRef(null);
-  const tapProps = (target, action) => ({
+  const doubleTapRef = useRef({ target: null, at: 0 });
+  const tapProps = (target, action, double = null) => ({
     onPointerDown: (e) => {
       e.stopPropagation();
       e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -75,10 +79,18 @@ export default function HandleModeButtons({ managerRef, coverRef = undefined, hi
       pointerRef.current = null;
       if (!p || p.target !== target || p.id !== e.pointerId || !releasedOver(e.currentTarget, e.clientX, e.clientY, p.rect)) return;
       if (helpIntercept({ id: target })) return;
-      action();
+      const now = performance.now();
+      const dbl = doubleTapRef.current.target === target && now - doubleTapRef.current.at < 360;
+      doubleTapRef.current = dbl ? { target: null, at: 0 } : { target, at: now };
+      if (dbl && double) double();
+      else action();
     },
   });
 
+  const resetOrientation = () => {
+    show('Reset orientation');
+    onOrientationReset();
+  };
   const toggle = () => {
     show('Manipulator');
     theme.set({ handleModeEnabled: !handleModeEnabled });
@@ -109,9 +121,16 @@ export default function HandleModeButtons({ managerRef, coverRef = undefined, hi
       className={`absolute right-[10px] z-30 rounded-xl flex items-center pointer-events-auto ${landscape ? 'h-10 px-1 flex-row-reverse' : 'w-12 py-1 flex-col'}`}
       style={{ ...PANEL, top: TOP, visibility: hidden ? 'hidden' : undefined }}
     >
+      {/* A tap lines the selection's axes up with the world axes; a
+          double-tap opens its panel. */}
+      <button {...tapProps('orientation', resetOrientation, onOpenOrientationPanel)} aria-label="Reset orientation" aria-pressed={!!orientationOpen} title="Double-tap to undo an orientation reset" style={style(orientationOpen)} className={button}>
+        {notice === 'Reset orientation' && <span className={name}>Reset orientation</span>}
+        <OrientationResetIcon className="w-5 h-5 shrink-0" />
+      </button>
+      <div className={gap} aria-hidden="true" />
       <button {...tapProps('handles', toggle)} aria-label="Toggle manipulator" aria-pressed={handleModeEnabled} style={style(handleModeEnabled)} className={button}>
         {notice === 'Manipulator' && <span className={name}>Manipulator</span>}
-        <ManipulatorIcon className="w-5 h-5 shrink-0" strokeWidth={1.6} />
+        <ManipulatorIcon className="w-6 h-6 shrink-0" strokeWidth={1.6} />
       </button>
       {handleModeEnabled && TOOLS.map((tool) => {
         const blocked = !applies(tool.id);

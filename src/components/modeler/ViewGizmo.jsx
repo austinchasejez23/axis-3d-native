@@ -1,18 +1,28 @@
 import { useEffect, useRef } from 'react';
 import { useTheme } from '@/lib/theme';
+import { helpIntercept } from '@/lib/helpMode';
+import { tweenCameraView } from '@/lib/cameraMotion';
 
 // Camera orientation gizmo. X/Y/Z always refer to world axes, not the
 // selection's local transform. Colored, lettered disks mark positive axes;
-// small hollow disks mark their negative counterparts. It remains display-only
-// and follows the camera without causing React re-renders during gestures.
+// small hollow disks mark their negative counterparts. It follows the camera
+// without causing React re-renders during gestures. Tapping a lettered end
+// turns the camera to look at the scene from that side.
 const S = 54, C = S / 2, R = 19;
 // Drawn 20px larger than its 54px drawing, everything scaled together.
 const SHOWN = S + 20;
+// `view`: the camera's elevation and turn (SceneManager.applyCamera) that
+// look at the scene from that end. Seen from above, the front (+Z) is at the
+// bottom of the screen.
 const AXES = [
-  { id: 'x', label: 'X', vector: [1, 0, 0], color: '#f16b6b' },
-  { id: 'y', label: 'Y', vector: [0, 1, 0], color: '#64d991' },
-  { id: 'z', label: 'Z', vector: [0, 0, 1], color: '#65aaff' },
+  { id: 'x', label: 'X', vector: [1, 0, 0], color: '#f16b6b', view: [0, Math.PI / 2] },
+  { id: 'y', label: 'Y', vector: [0, 1, 0], color: '#64d991', view: [Math.PI / 2, 0] },
+  { id: 'z', label: 'Z', vector: [0, 0, 1], color: '#65aaff', view: [0, 0] },
 ];
+// The touch area around a lettered end, in the drawing's units (the dot is 6.4).
+const HIT_R = 9.5;
+// A touch that moves more than this many pixels isn't a tap.
+const TAP_SLOP = 10;
 const RINGS = [
   { id: 'equator', point: (a) => [Math.cos(a), 0, Math.sin(a)], opacity: 0.23 },
   { id: 'meridianA', point: (a) => [Math.cos(a), Math.sin(a), 0], opacity: 0.16 },
@@ -83,6 +93,7 @@ export default function ViewGizmo({ managerRef, coverRef = undefined, hidden = f
               line.setAttribute('opacity', String(opacity));
             }
 
+            setPosition(group.querySelector('[data-axis-hit]'), positive);
             const positiveDot = group.querySelector('[data-axis-positive-dot]');
             const negativeDot = group.querySelector('[data-axis-negative-dot]');
             const label = group.querySelector('[data-axis-label]');
@@ -108,6 +119,28 @@ export default function ViewGizmo({ managerRef, coverRef = undefined, hidden = f
     tick();
     return () => cancelAnimationFrame(frame);
   }, [managerRef]);
+
+  // Begun and ended on the same lettered end without sliding off: a tap.
+  const pressRef = useRef(null);
+  const hitProps = (axis) => ({
+    onPointerDown: (e) => {
+      e.stopPropagation();
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      pressRef.current = { axis: axis.id, id: e.pointerId, x: e.clientX, y: e.clientY };
+    },
+    onPointerMove: (e) => { e.stopPropagation(); },
+    onPointerCancel: (e) => { e.stopPropagation(); pressRef.current = null; },
+    onPointerUp: (e) => {
+      e.stopPropagation();
+      const press = pressRef.current;
+      pressRef.current = null;
+      if (!press || press.axis !== axis.id || press.id !== e.pointerId) return;
+      if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > TAP_SLOP) return;
+      if (helpIntercept({ id: 'axes' })) return;
+      const manager = managerRef.current;
+      if (manager) tweenCameraView(manager, axis.view[0], axis.view[1]);
+    },
+  });
 
   return (
     <svg
@@ -145,6 +178,8 @@ export default function ViewGizmo({ managerRef, coverRef = undefined, hidden = f
           <text data-axis-label x={C} y={C} dominantBaseline="central" textAnchor="middle" fill="#10151c" fontSize="9" fontWeight="800">
             {axis.label}
           </text>
+          <circle data-axis-hit {...hitProps(axis)} cx={C} cy={C} r={HIT_R} fill="transparent" stroke="none"
+            style={{ pointerEvents: 'all', touchAction: 'none', cursor: 'pointer' }} aria-label={`Look from ${axis.label}`} />
         </g>
       ))}
     </svg>

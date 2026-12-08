@@ -1349,9 +1349,6 @@ export default function Modeler() {
         helpOpen={helpOpen}
         counter={!(menuOpen || guideOpen || libraryOpen || transformDrawerOpen) ? <TriangleCounter metric={selectionMetric} /> : null}
         onHelp={() => { if (helpOpen) { setHelpOpen(false); return; } dismissActiveTool(); setHelpOpen(true); }}
-        onOrientationReset={handleOrientationReset}
-        onOpenOrientationPanel={openOrientationPanel}
-        orientationOpen={orientationOpen}
         onUndo={() => { setSnapPanelOpen(false); setFreeTransformPanelOpen(false); handleUndo(); }}
         onRedo={() => { setSnapPanelOpen(false); setFreeTransformPanelOpen(false); handleRedo(); }}
       />
@@ -1431,7 +1428,8 @@ export default function Modeler() {
       </div>
       </div>
       <ViewGizmo managerRef={managerRef} coverRef={gizmoRef} hidden={gizmoCovered} />
-      <HandleModeButtons managerRef={managerRef} coverRef={handleButtonsRef} hidden={handleButtonsCovered} />
+      <HandleModeButtons managerRef={managerRef} coverRef={handleButtonsRef} hidden={handleButtonsCovered}
+        onOrientationReset={handleOrientationReset} onOpenOrientationPanel={openOrientationPanel} orientationOpen={orientationOpen} />
       </>)}
 
       <LiveHintsController
