@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { MoveHorizontal, RotateCw, Scaling } from 'lucide-react';
+import { MoveHorizontal, RotateCw, Scaling, ChevronLeft, ChevronRight } from 'lucide-react';
 import ManipulatorIcon from './ManipulatorIcon';
 import OrientationResetIcon from './OrientationResetIcon';
 import { useTheme, theme } from '@/lib/theme';
@@ -9,8 +9,10 @@ import { notifyUnavailable } from '@/lib/unavailable';
 import { handleToolApplies } from '@/lib/transformHandles';
 
 const PANEL = { background: 'rgba(9,13,22,0.38)', border: '1px solid rgba(255,255,255,0.07)' };
-// Under the view gizmo, on the right.
+// Under the view gizmo, on the right: the chevron, and the buttons one space
+// (48px, as on the left) below it. Sideways, the buttons sit beside it instead.
 const TOP = 'calc(env(safe-area-inset-top, 0px) + 244px)';
+const BUTTONS_TOP = 'calc(env(safe-area-inset-top, 0px) + 292px)';
 const TOOLS = [
   { id: 'move', label: 'Move', Icon: MoveHorizontal },
   { id: 'rotate', label: 'Rotate', Icon: RotateCw },
@@ -50,6 +52,35 @@ export default function HandleModeButtons({ managerRef, coverRef = undefined, hi
     };
   }, []);
   const applies = (tool) => !managerRef.current || handleToolApplies(managerRef.current, tool);
+
+  // The chevron slides the buttons off the right edge and back, like the one
+  // on the left: upright they start out, sideways they start hidden every time
+  // the screen is turned.
+  const [uprightOpen, setUprightOpen] = useState(true);
+  const [sidewaysOpen, setSidewaysOpen] = useState(false);
+  const expanded = landscape ? sidewaysOpen : uprightOpen;
+  const buttonsRef = useRef(null);
+  useEffect(() => {
+    // Off-screen buttons can't be reached with keyboard focus.
+    if (buttonsRef.current) buttonsRef.current.inert = !expanded;
+  }, [expanded, landscape]);
+  // The arrow changes direction only after the buttons finish sliding.
+  const [chevronFacesLeft, setChevronFacesLeft] = useState(isLandscape);
+  const [shownLandscape, setShownLandscape] = useState(landscape);
+  if (shownLandscape !== landscape) {
+    setShownLandscape(landscape);
+    setSidewaysOpen(false);
+    setChevronFacesLeft(landscape || !uprightOpen);
+  }
+  const toggleExpanded = () => {
+    const next = !expanded;
+    if (landscape) setSidewaysOpen(next);
+    else setUprightOpen(next);
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) setChevronFacesLeft(!next);
+  };
+  const slid = (event) => {
+    if (event.target === event.currentTarget && event.propertyName === 'transform') setChevronFacesLeft(!expanded);
+  };
 
   // A tap shows the button's name for a moment.
   const [notice, setNotice] = useState(null);
@@ -115,12 +146,13 @@ export default function HandleModeButtons({ managerRef, coverRef = undefined, hi
     textShadow: '0 1px 3px rgba(0,0,0,0.35)',
   });
 
-  return (
-    <div
-      ref={coverRef}
-      className={`absolute right-[10px] z-30 rounded-xl flex items-center pointer-events-auto ${landscape ? 'h-10 px-1 flex-row-reverse' : 'w-12 py-1 flex-col'}`}
-      style={{ ...PANEL, top: TOP, visibility: hidden ? 'hidden' : undefined }}
-    >
+  const visibility = hidden ? 'hidden' : undefined;
+  const setButtonsRef = (node) => {
+    buttonsRef.current = node;
+    if (coverRef) coverRef.current = node;
+  };
+  const buttons = (
+    <>
       {/* A tap lines the selection's axes up with the world axes; a
           double-tap opens its panel. */}
       <button {...tapProps('orientation', resetOrientation, onOpenOrientationPanel)} aria-label="Reset orientation" aria-pressed={!!orientationOpen} title="Double-tap to undo an orientation reset" style={style(orientationOpen)} className={button}>
@@ -150,6 +182,52 @@ export default function HandleModeButtons({ managerRef, coverRef = undefined, hi
           </button>,
         ];
       })}
-    </div>
+    </>
+  );
+
+  return (
+    <>
+      {/* Fixed chevron: stays in place while the buttons slide off the right edge. */}
+      <div className="absolute right-[10px] z-30 w-12 rounded-xl pointer-events-auto" style={{ ...PANEL, top: TOP, visibility }}>
+        <button
+          type="button"
+          onClick={toggleExpanded}
+          aria-label={expanded ? 'Hide right-side buttons' : 'Show right-side buttons'}
+          aria-expanded={expanded}
+          aria-controls="axis-right-controls"
+          className="pointer-events-auto w-full h-10 flex items-center justify-center active:scale-95 transition-transform touch-none"
+          style={{ color: uiColor, textShadow: '0 1px 3px rgba(0,0,0,0.35)' }}
+        >
+          {chevronFacesLeft ? <ChevronLeft className="w-7 h-7" strokeWidth={2.5} /> : <ChevronRight className="w-7 h-7" strokeWidth={2.5} />}
+        </button>
+      </div>
+      {landscape ? (
+        /* Sideways: the buttons in a row that slides out from behind the
+           chevron's left edge. */
+        <div className="absolute right-[58px] z-30 pr-2 pointer-events-none" style={{ top: TOP, overflowX: 'clip', overflowY: 'visible', visibility }}>
+          <div
+            id="axis-right-controls"
+            ref={setButtonsRef}
+            aria-hidden={!expanded}
+            onTransitionEnd={slid}
+            className="h-10 rounded-xl px-1 flex flex-row-reverse items-center transition-transform duration-300 ease-in-out motion-reduce:transition-none"
+            style={{ ...PANEL, transform: expanded ? 'translateX(0)' : 'translateX(calc(100% + 0.5rem))', pointerEvents: expanded ? 'auto' : 'none' }}
+          >
+            {buttons}
+          </div>
+        </div>
+      ) : (
+        <div
+          id="axis-right-controls"
+          ref={setButtonsRef}
+          aria-hidden={!expanded}
+          onTransitionEnd={slid}
+          className="absolute right-[10px] z-30 w-12 rounded-xl py-1 flex flex-col items-center transition-transform duration-300 ease-in-out motion-reduce:transition-none"
+          style={{ ...PANEL, top: BUTTONS_TOP, visibility, transform: expanded ? 'translateX(0)' : 'translateX(calc(100% + 12px))', pointerEvents: expanded ? 'auto' : 'none' }}
+        >
+          {buttons}
+        </div>
+      )}
+    </>
   );
 }

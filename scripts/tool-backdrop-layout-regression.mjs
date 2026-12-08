@@ -65,8 +65,8 @@ try {
   }
   const top = fs.readFileSync('src/components/modeler/TopBar.jsx', 'utf8');
   assert.match(top, /absolute left-\[2px\] w-12 rounded-xl py-1/,
-    'The seven side controls must share one panel, a few px left of the Menu');
-  assert.match(top, /The seven controls: one background, dividers between buttons/,
+    'The six side controls must share one panel, a few px left of the Menu');
+  assert.match(top, /The six controls: one background, dividers between buttons/,
     'The side controls must retain their shared backdrop');
 
   console.log('PASS: one shared background for continuous tool rows; follows tool moves, hidden/empty cells, vertical stacks; no individual tiles; five-button strip centered on icons');

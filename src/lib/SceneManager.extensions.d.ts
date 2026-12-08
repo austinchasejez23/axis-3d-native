@@ -445,6 +445,7 @@ declare module './SceneManager.js' {
     multiSelectBlocked?: boolean;
     /** The selection when the current gesture began (sceneGestures.js). */
     _selectionAtGestureStart?: string | null;
+    _gestureUndoStart?: { snapshot: any, pushed: boolean } | null;
     /** Implemented by sceneUndo.js */
     restoreSnapshotObject(snapshot: SceneSnapshot, meshId: any, options?: { refresh?: boolean }): void;
     /** Implemented by sceneUndo.js */

@@ -100,6 +100,7 @@ export function applySceneSelection(SceneManager) {
     this.targetMergePair = null;
     this.selection = { meshId: null, type: this.selectionMode, indices: [] };
     this.selectedMeshIds = [];
+    this._postMultiActionSelection = false;
     this.tempTurn = null;
     this.updateHighlights();
     this.updateStats();
@@ -120,6 +121,9 @@ export function applySceneSelection(SceneManager) {
   P.enterMultiSelect = /** @this {import('./SceneManager.js').SceneManager} */ function () {
     if (this.extrudeDrag?.kind === 'edge') return;
     if (this.multiSelectBlocked) return;
+    // A new multi-selection starts fresh: a tap on it adds or removes one
+    // piece instead of clearing the group, as it would after a manipulation.
+    this._postMultiActionSelection = false;
     this.multiSelect = true;
     this.cb.onMultiSelectChange?.(true);
     this.updateStats();

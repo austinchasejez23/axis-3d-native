@@ -1,6 +1,14 @@
 import * as THREE from 'three';
 import { capturePaintPatches, applyPaintPatches } from './paintLayer';
 
+// Two saved steps hold different selections.
+function differentSelection(a, b) {
+  const x = a.selection, y = b.selection;
+  if (x.meshId !== y.meshId || x.type !== y.type || x.indices.length !== y.indices.length) return true;
+  if (x.indices.some((v, i) => v !== y.indices[i])) return true;
+  return a.selectedMeshIds.length !== b.selectedMeshIds.length || a.selectedMeshIds.some((v, i) => v !== b.selectedMeshIds[i]);
+}
+
 // Undo / lock / object-transform helpers attached to SceneManager.prototype.
 // Kept in a separate module so the main SceneManager source stays maintainable.
 
@@ -169,6 +177,17 @@ export function applySceneUndo(SceneManager) {
   };
 
   P.pushUndoSnapshot = /** @this {import("./SceneManager").SceneManager} */ function (snapshot) {
+    // The first step saved during a touch: if the selection had already
+    // changed since the touch began (a press-hold that selected, then a
+    // drag), that change is saved as its own step first, so Undo takes back
+    // every change of selection one at a time.
+    const gestureStart = this._gestureUndoStart;
+    if (gestureStart && !gestureStart.pushed) {
+      gestureStart.pushed = true;
+      if (snapshot !== gestureStart.snapshot && differentSelection(gestureStart.snapshot, snapshot)) {
+        this.pushUndoSnapshot(gestureStart.snapshot);
+      }
+    }
     // Only a change of selection is saved without its objects: anything else
     // is an edit.
     if (snapshot.meshes !== null) this.editStamp = (this.editStamp || 0) + 1;

@@ -83,10 +83,10 @@ try {
   assert.equal((top.match(/absolute left-\[6px\] w-12 rounded-xl pointer-events-auto/g) || []).length, 2,
     'Menu and triangle counter must occupy matching 48px slots');
   assert.equal((top.match(/absolute left-\[2px\] w-12 rounded-xl pointer-events-auto/g) || []).length, 1,
-    'The fixed side chevron sits a few px left of the Menu, with the seven controls');
+    'The fixed side chevron sits a few px left of the Menu, with the six controls');
   assert.match(bar, /left-0 right-0 z-30 px-1 pb-\[calc\(0\.75rem\+var\(--axis-safe-bottom/, 'Bottom bar should sit where the tool panels\' bottom row sits');
   assert.match(bar, /rgba\(9,13,22,0\.38\)/, 'Bottom toolbar should have faint transparent background');
-  assert.match(top, /The seven controls: one background, dividers between buttons/, 'Seven side controls must share one panel');
+  assert.match(top, /The six controls: one background, dividers between buttons/, 'Six side controls must share one panel');
   assert.match(top, /absolute left-\[2px\] w-12 rounded-xl py-1/, 'Side control panel sits a few px left of the Menu');
 
   console.log('PASS: empty canvas exits Add Vertex and rolls back all unconfirmed vertices; face taps keep tool open; checkmark commits; both gesture paths use cancel-on-empty; HUD backgrounds and alignment');

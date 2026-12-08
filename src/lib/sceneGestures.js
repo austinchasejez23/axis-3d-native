@@ -80,7 +80,12 @@ export function applySceneGestures(SceneManager) {
     const touching = new Set();
     el.addEventListener('pointerdown', (e) => {
       if (e.isPrimary) touching.clear();
-      if (touching.size === 0) this._selectionAtGestureStart = this.selectionKey();
+      if (touching.size === 0) {
+        this._selectionAtGestureStart = this.selectionKey();
+        // Every change of selection by touch is one Undo step (see
+        // pushUndoSnapshot for changes that come before an edit).
+        this._gestureUndoStart = { snapshot: this.captureSnapshot(true), pushed: false };
+      }
       touching.add(e.pointerId);
       this.onPointerDown(e);
     });
@@ -88,6 +93,10 @@ export function applySceneGestures(SceneManager) {
     const release = (e) => {
       this.onPointerUp(e);
       if (!touching.delete(e.pointerId) || touching.size > 0) return;
+      // The selection changed and nothing saved a step for it: save one now.
+      const undoStart = this._gestureUndoStart;
+      this._gestureUndoStart = null;
+      if (undoStart && !undoStart.pushed && this.selectionChanged(undoStart.snapshot)) this.pushUndoSnapshot(undoStart.snapshot);
       const before = this._selectionAtGestureStart;
       this._selectionAtGestureStart = null;
       if (before == null || this.selectionKey() === before || !this.hasAnySelection()) return;
@@ -1155,7 +1164,9 @@ export function applySceneGestures(SceneManager) {
         }
         // After manipulating a multi-selection, tapping its geometry (or an
         // adjacent face sharing a selected vertex) clears the entire group.
-        if (this._postMultiActionSelection && tapHitsGeometry) {
+        // Only while multi-select is off: once it is on again (a frame
+        // selection, a hold, the button), a tap adds or removes one piece.
+        if (this._postMultiActionSelection && !this.multiSelect && tapHitsGeometry) {
           const hits = this.raycastMeshes(tapNdc.x, tapNdc.y);
           const meshId = hits.length ? this.findMeshIdByObject(hits[0].object) : null;
           let attached = this.selectedMeshIds.includes(meshId) || meshId === this.selection.meshId;
