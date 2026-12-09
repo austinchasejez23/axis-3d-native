@@ -2234,7 +2234,7 @@ export class SceneManager {
     // Multi-select is a staging mode: once a tool acts on the group it closes.
     // Selection tools (select loop/ring/shell) only change what's selected, so
     // they leave the mode open.
-    if (this.multiSelect && !toolId.startsWith('select_')) this.exitMultiSelect();
+    if (this.multiSelect && !toolId.startsWith('select_')) this.endMultiSelectAfterAction();
   }
 
   _runTool(toolId, options = {}) {

@@ -1003,10 +1003,7 @@ export function applySceneGestures(SceneManager) {
       endHandleDrag(this);
       this._handlePointerId = null;
       if (this.pointers.size === 0) this.endHeavyEdit();
-      if (committed && this.multiSelect && this._msManipulated) {
-        this._postMultiActionSelection = true;
-        this.exitMultiSelect();
-      }
+      if (committed && this.multiSelect && this._msManipulated) this.endMultiSelectAfterAction();
       this._msManipulated = false;
       this.gesture = null;
       this.gestureData = null;
@@ -1166,7 +1163,7 @@ export function applySceneGestures(SceneManager) {
         // adjacent face sharing a selected vertex) clears the entire group.
         // Only while multi-select is off: once it is on again (a frame
         // selection, a hold, the button), a tap adds or removes one piece.
-        if (this._postMultiActionSelection && !this.multiSelect && tapHitsGeometry) {
+        if (this.isActedOnGroup() && !this.multiSelect && tapHitsGeometry) {
           const hits = this.raycastMeshes(tapNdc.x, tapNdc.y);
           const meshId = hits.length ? this.findMeshIdByObject(hits[0].object) : null;
           let attached = this.selectedMeshIds.includes(meshId) || meshId === this.selection.meshId;
@@ -1231,10 +1228,7 @@ export function applySceneGestures(SceneManager) {
           this.selectAtScreenPoint(e.clientX, e.clientY);
         }
       }
-      if (this.multiSelect && (this.gesture === 'translate' || this._msManipulated)) {
-        this._postMultiActionSelection = true;
-        this.exitMultiSelect();
-      }
+      if (this.multiSelect && (this.gesture === 'translate' || this._msManipulated)) this.endMultiSelectAfterAction();
       this._msManipulated = false;
       this._resumeObjectGesture = false;
       this.activeAction = 'idle';

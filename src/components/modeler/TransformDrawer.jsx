@@ -108,6 +108,8 @@ export default function TransformDrawer({ meshId, managerRef, onClose, onApplied
 
   const apply = () => {
     if (managerRef.current && snapshot) managerRef.current.pushUndoSnapshot(snapshot);
+    // Typed values are an action: nothing more can be added to a multi-select group.
+    managerRef.current?.endMultiSelectAfterAction();
     onApplied?.();
     onClose?.();
   };
