@@ -41,6 +41,7 @@ export function weldCoincidentVertices(mesh, tol = 1e-5) {
 // Merge every vertex that sits within `dist` (mesh-local units) of another
 // one, by true distance rather than grid cell. Each vertex joins the first
 // kept vertex found within range; a hash grid keeps the neighbor search local.
+// Returns how many vertices were merged into others (0 when none were close).
 export function mergeVerticesWithin(mesh, dist) {
   const cell = (n) => Math.floor(n / dist);
   const grid = new Map();
@@ -60,7 +61,8 @@ export function mergeVerticesWithin(mesh, dist) {
       grid.get(key).push(v);
     }
   }
-  return applyVertexRemap(mesh, remap);
+  const merged = remap.size;
+  return applyVertexRemap(mesh, remap) ? merged : 0;
 }
 
 function applyVertexRemap(mesh, remap) {

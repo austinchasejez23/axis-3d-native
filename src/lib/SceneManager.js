@@ -31,7 +31,7 @@ import { applySceneOrientation } from './sceneOrientation';
 import { addTurn, countedAngles, countedDegrees, degreesMatch, limitDegrees, newTurnCount, setTurn, turnFromDegrees, turnToDegrees } from './rotationNumbers';
 import { viewDistance } from './viewDistance';
 import { mergeVerticesWithin, weldCoincidentVertices, edgeKey } from './meshTopology';
-import { notifyUnavailable } from './unavailable';
+import { notifyUnavailable, notifyDone } from './unavailable';
 import { cleanupCommittedTopology, dissolveSharedBoundary, adjacentFacesForBoundary, removeFaceByIndex, resolveLegacyDeletedBorders } from './meshTopologyInvariants';
 import { updateGeometryInPlace } from './meshBufferUpdate';
 import { rememberLiveWireframe, moveLiveWireframe, rememberLiveHighlight, moveLiveHighlight } from './liveEditDisplay';
@@ -2607,7 +2607,9 @@ export class SceneManager {
     const localPerWorld = 1 / Math.max(1e-6, Math.max(scale.x, scale.y, scale.z));
     const threshold = pixels * worldPerPixel * localPerWorld;
     const snapshot = this.captureSnapshot();
-    if (!mergeVerticesWithin(mesh, threshold)) { notifyUnavailable('No vertices close enough to merge'); return; }
+    const merged = mergeVerticesWithin(mesh, threshold);
+    if (!merged) { notifyUnavailable('No vertices close enough to merge'); return; }
+    notifyDone(`${merged} ${merged === 1 ? 'Vertex' : 'Vertices'} Merged`);
     resolveLegacyDeletedBorders(mesh);
     cleanupCommittedTopology(mesh);
     this.pushUndoSnapshot(snapshot);

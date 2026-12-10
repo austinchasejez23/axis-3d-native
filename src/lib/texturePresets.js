@@ -15,4 +15,6 @@ export const TEXTURE_PRESETS = [
   { id: 'red-brick', label: 'Red brick', url: '/media/0e710fec2_nv32pd59dszbfxn5ddzfqihfrgloihot6w9ud1uz2miqwqr28pfb8mt8c5tuapbu-o.jpg' },
   { id: 'dark-stone', label: 'Dark stone', url: '/media/0dceb3825_rustic-dark-grey-stone-wall-cladding-with-textured-rectangular-rock-pieces_1236927-27015.jpg' },
   { id: 'stacked-stone', label: 'Stacked stone', url: '/media/c22fe90d3_390_Stone.png' },
+  { id: 'black-leather', label: 'Black leather', url: '/media/black-leather.jpg' },
+  { id: 'gray-carpet', label: 'Gray carpet', url: '/media/gray-carpet.jpg' },
 ];
