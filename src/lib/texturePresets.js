@@ -17,4 +17,5 @@ export const TEXTURE_PRESETS = [
   { id: 'stacked-stone', label: 'Stacked stone', url: '/media/c22fe90d3_390_Stone.png' },
   { id: 'black-leather', label: 'Black leather', url: '/media/black-leather.jpg' },
   { id: 'gray-carpet', label: 'Gray carpet', url: '/media/gray-carpet.jpg' },
+  { id: 'diamond-plate', label: 'Diamond plate', url: '/media/diamond-plate.jpg' },
 ];
