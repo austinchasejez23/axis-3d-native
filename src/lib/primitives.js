@@ -17,6 +17,20 @@ export function resolveHelixParams(params = {}) {
   return { turns: params.turns ?? 1, innerDiameter, height: params.height ?? 0.5, thickness, outerDiameter };
 }
 
+// A torus keeps its OVERALL diameter fixed the same way: a larger inside
+// diameter makes the ring thinner (still round) instead of making the whole
+// torus bigger. Older toruses have no stored outer diameter; theirs is worked
+// out from the ring they were built with (0.15 thick each side), so they keep
+// their size.
+export function resolveTorusParams(params = {}) {
+  const innerRaw = Number(params.innerDiameter ?? 0.5);
+  const inner0 = Number.isFinite(innerRaw) ? Math.max(0.02, innerRaw) : 0.5;
+  const outerRaw = Number(params.outerDiameter);
+  const outerDiameter = Number.isFinite(outerRaw) && outerRaw > 0.06 ? outerRaw : inner0 + 4 * 0.15;
+  const innerDiameter = Math.min(inner0, outerDiameter - 0.04);
+  return { innerDiameter, outerDiameter };
+}
+
 function buildHelixGeometry({ turns = 1, innerDiameter = 0.5, thickness = 0.25, height = 0.5, segmentsPerTurn = 12, sides = 6 } = {}) {
   turns = Math.max(0.05, Number(turns) || 1);
   thickness = Math.max(0.02, Number(thickness) || 0.25);
@@ -122,9 +136,10 @@ function buildGeometry(type, segX, segY, segZ, params = {}) {
     case 'pyramid': return new THREE.ConeGeometry(0.5, 1, 4);
     case 'tube': return new THREE.CylinderGeometry(0.5, 0.5, 1, rx, 1, true);
     case 'torus': {
-      const tubeRadius = 0.15;
-      const innerDiameter = Math.max(0.02, Number(params.innerDiameter) || 0.5);
-      return new THREE.TorusGeometry(innerDiameter / 2 + tubeRadius, tubeRadius, ry, rx);
+      // Outside edge at outerDiameter / 2, inside edge at innerDiameter / 2.
+      const { innerDiameter, outerDiameter } = resolveTorusParams(params);
+      const tubeRadius = (outerDiameter - innerDiameter) / 4;
+      return new THREE.TorusGeometry((outerDiameter + innerDiameter) / 4, tubeRadius, ry, rx);
     }
     case 'helix': {
       const resolved = resolveHelixParams(params);
@@ -166,7 +181,7 @@ export function createPrimitiveSegments(type, segX, segY, segZ, params = {}) {
   mesh.segments = { x: segX, y: segY, z: segZ };
   mesh.primitiveParams = type === 'helix'
     ? resolveHelixParams(params)
-    : type === 'torus' ? { innerDiameter: params.innerDiameter ?? 0.5 } : null;
+    : type === 'torus' ? resolveTorusParams(params) : null;
   geometry.dispose();
   return mesh;
 }
