@@ -76,9 +76,6 @@ declare module './SceneManager.js' {
     /** Movement multiplier while Precision is on (1 = normal). */
     precisionFactor?: number;
     _postMultiActionSelection?: boolean;
-    _postMultiActionKey?: string;
-    endMultiSelectAfterAction(): void;
-    isActedOnGroup(): boolean;
     toolNotice?: string | null;
     bevelNotice?: string | null;
     _bevelSnapshot?: SceneSnapshot | null;

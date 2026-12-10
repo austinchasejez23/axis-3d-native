@@ -118,27 +118,11 @@ export function applySceneSelection(SceneManager) {
     return (this.selectedMeshIds?.length || 0) > 0 || (!!sel.meshId && (sel.type === 'object' || (sel.indices?.length || 0) > 0));
   };
 
-  // The group in multi-select was just acted on (moved, turned, scaled, a
-  // tool, typed values, Reset orientation): multi-select turns off, and
-  // nothing more can be added to that group.
-  P.endMultiSelectAfterAction = /** @this {import('./SceneManager.js').SceneManager} */ function () {
-    if (!this.multiSelect) return;
-    this._postMultiActionSelection = true;
-    this._postMultiActionKey = this.selectionKey();
-    this.exitMultiSelect();
-  };
-
-  // The selection is still the group that was acted on.
-  P.isActedOnGroup = /** @this {import('./SceneManager.js').SceneManager} */ function () {
-    return !!this._postMultiActionSelection && this._postMultiActionKey === this.selectionKey();
-  };
-
   P.enterMultiSelect = /** @this {import('./SceneManager.js').SceneManager} */ function () {
     if (this.extrudeDrag?.kind === 'edge') return;
     if (this.multiSelectBlocked) return;
-    // After an action, a new multi-select starts from nothing: the group that
-    // was acted on is deselected, so nothing can be added to it.
-    if (this.isActedOnGroup()) this.clearSelection();
+    // A new multi-selection starts fresh: a tap on it adds or removes one
+    // piece instead of clearing the group, as it would after a manipulation.
     this._postMultiActionSelection = false;
     this.multiSelect = true;
     this.cb.onMultiSelectChange?.(true);

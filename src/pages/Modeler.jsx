@@ -784,8 +784,6 @@ export default function Modeler() {
     const manager = managerRef.current;
     if (!manager?.orientationTargets().length) { showToolPrompt('Select geometry to reset its axis orientation'); return; }
     manager.resetOrientation();
-    // An action: nothing more can be added to a multi-select group.
-    manager.endMultiSelectAfterAction();
     setOrientationVersion((v) => v + 1);
     showToolPrompt('Axis orientation reset');
   }, [showToolPrompt]);
