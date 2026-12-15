@@ -119,6 +119,35 @@ try {
     assert.equal(manager.hemiLight.intensity, studioHemi);
     assert.equal(manager.fillLight.intensity, studioFill);
     console.log('PASS: default studio lighting can be restored exactly');
+
+    // Default brightness scales Default lighting and keeps it Default.
+    theme.set({ defaultLightBrightness: 2 });
+    manager.applyLighting();
+    assert.equal(theme.defaultLightingEnabled, true, 'Brightness keeps Default lighting on');
+    assert.equal(manager.scene.environmentIntensity, 1);
+    assert.equal(manager.ambientLight.intensity, studioAmbient * 2);
+    theme.set({ defaultLightBrightness: 1 });
+    manager.applyLighting();
+    assert.equal(manager.ambientLight.intensity, studioAmbient);
+    console.log('PASS: Default brightness scales Default lighting; the middle is its usual brightness');
+
+    // The movable light gizmos don't show while Default lighting is on.
+    const gizmoLight = manager._createSceneLight({
+      id: 'gizmo-light', type: 'point', position: [0, 2, 0], rotation: [0, 0, 0], range: 10, radius: 1,
+      intensity: 1, color: '#ffffff', colorIntensity: 1, shadows: false, shadowIntensity: 0.65,
+    });
+    manager.sceneLights.push(gizmoLight);
+    manager.lightingEdit = true;
+    manager.applyLighting();
+    assert.equal(gizmoLight.gizmo.visible, false, 'No light gizmo with Default lighting on');
+    theme.set({ defaultLightingEnabled: false });
+    manager.applyLighting();
+    assert.equal(gizmoLight.gizmo.visible, true, 'Light gizmo shows with Default lighting off');
+    theme.set({ defaultLightingEnabled: true });
+    manager.lightingEdit = false;
+    manager.sceneLights = [];
+    manager._disposeSceneLight(gizmoLight);
+    console.log('PASS: light gizmos hide while Default lighting is on');
   } finally {
     theme.set({ defaultLightingEnabled: originalDefault });
   }

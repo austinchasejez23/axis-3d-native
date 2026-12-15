@@ -35,6 +35,7 @@ import AddVertexPanel from '@/components/modeler/AddVertexPanel';
 import AngleOverlay from '@/components/modeler/AngleOverlay';
 import MeasureOverlay from '@/components/modeler/MeasureOverlay';
 import TransformDrawer from '@/components/modeler/TransformDrawer';
+import HudPullTab from '@/components/modeler/HudPullTab';
 import ContextTip from '@/components/modeler/ContextTip';
 import GuideSheet from '@/components/modeler/GuideSheet';
 import HelpPanel from '@/components/modeler/HelpPanel';
@@ -1213,19 +1214,32 @@ export default function Modeler() {
 
   // "Display selected": hide everything not selected; when anything is hidden
   // the same button becomes "Display hidden" and unhides all objects.
+  // Opens the transform values panel: tapping the values at the top, or
+  // pulling (or tapping) the tab under them.
+  const openTransformValues = (target) => {
+    const meshId = managerRef.current?.selection.meshId || selectedMeshId;
+    if (!meshId) { showToolPrompt('Select geometry to edit its transform values'); return; }
+    dismissActiveTool();
+    setToolsOpen(false);
+    setModeToolsOpen(false);
+    setTransformDrawerMeshId(meshId);
+    setTransformFocus(target || null);
+    setTransformDrawerOpen(true);
+  };
+
   const handleDisplaySelected = useCallback(() => {
     const mgr = managerRef.current;
     if (!mgr) return;
     const anyHidden = mgr.meshes.some((m) => !m.visible);
+    // Not part of Undo: no step is saved, and Undo/Redo leave what is shown
+    // or hidden alone (see restoreSnapshot).
     if (anyHidden) {
-      mgr.pushUndo();
       for (const m of mgr.meshes) m.visible = true;
       for (const m of mgr.meshes) mgr.rebuildThreeMesh(m.id);
       return;
     }
     const ids = mgr.isGroupMode() ? mgr.selectedMeshIds : (mgr.selection.meshId ? [mgr.selection.meshId] : []);
     if (ids.length === 0) { showToolPrompt('Select object(s) first'); return; }
-    mgr.pushUndo();
     for (const m of mgr.meshes) m.visible = ids.includes(m.id);
     for (const m of mgr.meshes) mgr.rebuildThreeMesh(m.id);
     mgr.focusSelection();
@@ -1381,18 +1395,8 @@ export default function Modeler() {
       />
       </div>
       <div ref={hudPillRef} data-hint="transform-values" className="w-fit max-w-full overflow-hidden rounded-xl" style={{ background: 'rgba(9,13,22,0.26)', border: '1px solid rgba(255,255,255,0.07)', visibility: hudCovered ? 'hidden' : undefined }}>
-      <LivePositionHud
-        onOpenTransform={(target) => {
-          const meshId = managerRef.current?.selection.meshId || selectedMeshId;
-          if (!meshId) { showToolPrompt('Select geometry to edit its transform values'); return; }
-          dismissActiveTool();
-          setToolsOpen(false);
-          setModeToolsOpen(false);
-          setTransformDrawerMeshId(meshId);
-          setTransformFocus(target || null);
-          setTransformDrawerOpen(true);
-        }}
-      />
+      <LivePositionHud onOpenTransform={openTransformValues} />
+      <HudPullTab onOpen={() => openTransformValues(null)} />
       </div>
       {/* Labels and prompts stack in this same column under the HUD, so they can never overlap it or each other. */}
       <div ref={promptsRef} className="w-full flex flex-col items-center gap-1" style={{ visibility: promptsCovered ? 'hidden' : undefined }}>

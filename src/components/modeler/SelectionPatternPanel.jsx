@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { useTheme } from '@/lib/theme';
-import SelectionPatternStepper from '@/components/modeler/SelectionPatternStepper';
+import HorizontalChevronStepper from '@/components/modeler/HorizontalChevronStepper';
 import ModelingPanel from '@/components/modeler/ModelingPanel';
 import { SelectLoopIcon, SelectRingIcon } from '@/lib/toolIcons';
 
@@ -9,7 +9,14 @@ export default function SelectionPatternPanel({ label, skip, offset, onChange, o
   const { uiColor, highlightColor } = useTheme();
   const [activeKeypad, setActiveKeypad] = useState(null);
   const Icon = label === 'Select Ring' ? SelectRingIcon : SelectLoopIcon;
-  const keypad = (name) => ({ keypadOpen: activeKeypad === name, onKeypadOpen: (open = true) => setActiveKeypad(open ? name : null) });
+  // Typed numbers apply as they are typed; a chevron closes the keypad, then
+  // steps the number.
+  const keypad = (name) => ({
+    keypadOpen: activeKeypad === name,
+    onKeypadOpen: (open = true) => setActiveKeypad(open ? name : null),
+    onChevron: () => setActiveKeypad(null),
+    appearance: 'radial', step: 1, decimals: 0, min: 0, max: 99,
+  });
   return (
     <div data-selection-pattern-panel className="contents">
     <ModelingPanel label={`${label} controls`} keypadOpen={!!activeKeypad}>
@@ -27,11 +34,11 @@ export default function SelectionPatternPanel({ label, skip, offset, onChange, o
         <div className="modeling-value grid grid-cols-2 rounded-lg px-2 py-2">
           <div className="min-w-0 border-r border-white/15 pr-4">
             <div className="mb-1 text-[12px] font-semibold" style={{ color: uiColor }}>Skip</div>
-            <SelectionPatternStepper label="Skip" value={skip} onChange={(value) => onChange({ skip: value, offset })} color={uiColor} highlightColor={highlightColor} {...keypad('skip')} />
+            <HorizontalChevronStepper label="Skip" value={skip} onChange={(value) => onChange({ skip: value, offset })} color={uiColor} highlightColor={highlightColor} {...keypad('skip')} />
           </div>
           <div className="min-w-0 pl-4">
             <div className="mb-1 text-[12px] font-semibold" style={{ color: uiColor }}>Offset</div>
-            <SelectionPatternStepper label="Offset" value={offset} onChange={(value) => onChange({ skip, offset: value })} color={uiColor} highlightColor={highlightColor} {...keypad('offset')} />
+            <HorizontalChevronStepper label="Offset" value={offset} onChange={(value) => onChange({ skip, offset: value })} color={uiColor} highlightColor={highlightColor} {...keypad('offset')} />
           </div>
         </div>
       </div>

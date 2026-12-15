@@ -225,7 +225,11 @@ export function applySceneUndo(SceneManager) {
     this.meshes = snapshot.meshes.map((copy) => {
       copies.set(copy.id, copy);
       const live = before.get(copy.id);
-      return live && sameMeshState(live, copy) ? live : copy.clone();
+      if (live && sameMeshState(live, copy)) return live;
+      const mesh = copy.clone();
+      // Shown or hidden is not part of Undo: an object keeps it as it is now.
+      if (live) mesh.visible = live.visible;
+      return mesh;
     });
     this._undoMeshCopies = copies;
     for (const mesh of this.meshes) {
@@ -280,6 +284,8 @@ export function applySceneUndo(SceneManager) {
     const live = this.meshes[index];
     if (!sameMeshState(live, saved)) {
       const mesh = saved.clone();
+      // Shown or hidden is not part of Undo.
+      mesh.visible = live.visible;
       this.meshes[index] = mesh;
       const obj = this.threeObjects.get(meshId);
       if (sameSurface(live, mesh)) {

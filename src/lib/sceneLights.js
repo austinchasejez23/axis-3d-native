@@ -130,9 +130,9 @@ export function applySceneLights(SceneManager) {
       object.shadow.camera.updateProjectionMatrix();
     }
     const selected = record.id === this.selectedLightId;
-    // While the Lighting panel is open the lights are always shown, so there
-    // is something to grab even with Default lighting on.
-    const showHandles = !!this.lightingEdit;
+    // The movable light gizmos show while the Lighting panel is open, but not
+    // while Default lighting is on.
+    const showHandles = !!this.lightingEdit && !theme.defaultLightingEnabled;
     updateLightRangeGuide(record.guide, record, selected, showHandles, theme.highlightColor);
     record.gizmo.visible = showHandles;
     record.gizmo.traverse((child) => {
@@ -206,8 +206,11 @@ export function applySceneLights(SceneManager) {
     // Default lighting keeps the flat, even light low so the key and fill
     // separate faces turned different ways.
     const base = theme.defaultLightingEnabled;
+    // Default brightness (the slider in the Lighting panel): 1 is the
+    // brightness Default lighting always had.
+    const k = base ? theme.defaultLightBrightness : 1;
     if (this.dirLight) {
-      this.dirLight.intensity = base ? 2.5 : 0;
+      this.dirLight.intensity = base ? 2.5 * k : 0;
       if (!this.dirLight.target.parent) this.scene.add(this.dirLight.target);
       if (base && !theme.shadowsEnabled) {
         this.dirLight.position.set(-5, 8, 1.5);
@@ -215,17 +218,17 @@ export function applySceneLights(SceneManager) {
         this.dirLight.target.updateMatrixWorld();
       }
     }
-    if (this.ambientLight) this.ambientLight.intensity = base ? 0.08 : 0.03;
+    if (this.ambientLight) this.ambientLight.intensity = base ? 0.08 * k : 0.03;
     if (this.hemiLight) {
-      this.hemiLight.intensity = base ? 0.42 : 0.06;
+      this.hemiLight.intensity = base ? 0.42 * k : 0.06;
       this.hemiLight.color.set(0xffffff);
       this.hemiLight.groundColor.set(base ? 0x4e4e4e : 0x888888);
     }
     if (this.fillLight) {
-      this.fillLight.intensity = base ? 0.5 : 0;
+      this.fillLight.intensity = base ? 0.5 * k : 0;
       this.fillLight.color.set(0xffffff);
     }
-    this.scene.environmentIntensity = base ? 0.5 : 0.22;
+    this.scene.environmentIntensity = base ? 0.5 * k : 0.22;
     for (const light of this.sceneLights || []) this._syncSceneLight(light);
   };
   P.setLightingEdit = /** @this {import("./SceneManager").SceneManager} */ function (active) {
@@ -313,7 +316,7 @@ export function applySceneLights(SceneManager) {
   };
 
   P.pickSceneLight = /** @this {import("./SceneManager").SceneManager} */ function (x, y) {
-    if (!this.lightingEdit) return null;
+    if (!this.lightingEdit || theme.defaultLightingEnabled) return null;
     const ndc = this.screenToNDC(x, y);
     this.pointer.set(ndc.x, ndc.y);
     this.raycaster.setFromCamera(this.pointer, this.camera);

@@ -11,6 +11,10 @@ import { toDisplayUnit } from '@/lib/units';
 
 // Range runs from 1 to the longest range on a ratio scale, so short ranges
 // for small models and long ones for full-size models are both easy to set.
+// Default brightness slider: the middle is Default lighting's usual
+// brightness; the left end is a quarter as bright, the right end twice as bright.
+const brightnessToSlider = (k) => (k <= 1 ? 50 - 50 * (Math.log(k) / Math.log(0.25)) : 50 + 50 * Math.log2(k));
+const sliderToBrightness = (v) => (v <= 50 ? Math.pow(0.25, (50 - v) / 50) : Math.pow(2, (v - 50) / 50));
 const rangeToSlider = (range) => (Math.log(Math.max(1, range)) / Math.log(MAX_LIGHT_RANGE)) * 100;
 const sliderToRange = (value) => Math.max(1, Math.round(MAX_LIGHT_RANGE ** (value / 100) * 2) / 2);
 
@@ -23,12 +27,13 @@ const TYPES = [
 // Lighting: same docked sheet as the other tool panels. Every change applies
 // live; Check keeps it, X puts the lights back the way they were on opening.
 export default function LightingPanel({ state, managerRef, onClose }) {
-  const { uiColor, highlightColor, defaultLightingEnabled, shadowsEnabled, shadowIntensity, unit } = useTheme();
+  const { uiColor, highlightColor, defaultLightingEnabled, defaultLightBrightness, shadowsEnabled, shadowIntensity, unit } = useTheme();
   const [opening] = useState(() => {
     const manager = managerRef.current;
     return manager ? {
       lights: manager.serializeSceneLights(), selectedId: manager.selectedLightId, defaultLightingEnabled: theme.defaultLightingEnabled,
       shadowsEnabled: !!theme.shadowsEnabled, shadowIntensity: theme.shadowIntensity,
+      defaultLightBrightness: theme.defaultLightBrightness,
     } : null;
   });
   // Small color wheel that pops up at the left, above the panel (the phone's
@@ -58,6 +63,7 @@ export default function LightingPanel({ state, managerRef, onClose }) {
       const modeChanged = theme.defaultLightingEnabled !== opening.defaultLightingEnabled;
       const defaultShadowsChanged = !!theme.shadowsEnabled !== opening.shadowsEnabled || theme.shadowIntensity !== opening.shadowIntensity;
       if (defaultShadowsChanged) theme.set({ shadowsEnabled: opening.shadowsEnabled, shadowIntensity: opening.shadowIntensity });
+      if (theme.defaultLightBrightness !== opening.defaultLightBrightness) theme.set({ defaultLightBrightness: opening.defaultLightBrightness });
       if (lightsChanged || modeChanged) {
         manager.pushUndo();
         if (lightsChanged) manager.restoreSceneLights(opening.lights, opening.selectedId);
@@ -147,6 +153,14 @@ export default function LightingPanel({ state, managerRef, onClose }) {
             onChange={(value) => change({ color: hsvToHex(value, 100, 100) })} onActiveChange={begin} />
           <InlineSlider grow compact label="Color strength" value={Math.round(light.colorIntensity * 100)} display={`${Math.round(light.colorIntensity * 100)}%`} min={0} max={100}
             onChange={(value) => change({ colorIntensity: value / 100 })} onActiveChange={begin} />
+          {/* Default lighting's own brightness; it stays Default lighting.
+              Grey while Default is off. */}
+          <div className="col-span-2 min-w-0">
+            <InlineSlider grow compact label="Default brightness" value={brightnessToSlider(defaultLightBrightness)}
+              display={`${Math.round(defaultLightBrightness * 100)}%`} min={0} max={100} step={0.5}
+              disabled={!defaultLightingEnabled} disabledReason="Turn on Default to set its brightness"
+              onChange={(value) => theme.set({ defaultLightBrightness: Math.abs(value - 50) < 1.5 ? 1 : sliderToBrightness(value) })} />
+          </div>
         </div>
 
         <div className="grid grid-cols-4 gap-1">

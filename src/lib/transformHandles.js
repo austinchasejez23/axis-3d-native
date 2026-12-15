@@ -166,9 +166,12 @@ function worldPerPixel(manager, point) {
 
 function frame(manager, force = false) {
   const center = selectionInfo(manager, force).center?.clone() || manager.getSelectionCenter().clone();
-  // The rings line up with the scene's X, Y and Z, as Blender's are by
-  // default (Global orientation), so turning one ring never tilts the others.
-  const q = theme.handleTool === 'rotate' ? new THREE.Quaternion() : selectionQuaternion(manager);
+  // The rings and the Move arrows line up with the scene's X, Y and Z, as
+  // Blender's are by default (Global orientation): turning one ring never
+  // tilts the others, and the arrows never end up upside down on a turned
+  // object. The Scale cubes tilt with the selection, since an object can only
+  // be stretched along its own sides.
+  const q = theme.handleTool === 'scale' ? selectionQuaternion(manager) : new THREE.Quaternion();
   const length = worldPerPixel(manager, center) * handlePx();
   const axes = AXES.map((axis) => ({ ...axis, world: axis.dir.clone().applyQuaternion(q).normalize() }));
   return { center, q, length, axes };

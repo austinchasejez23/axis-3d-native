@@ -70,7 +70,7 @@ const HEAVY_EDIT_TRIANGLES = 20000;
 // Settings whose changes don't need the scene's full refresh (see the theme
 // subscription in the constructor).
 const HANDLE_SETTINGS = ['handleModeEnabled', 'handleTool'];
-const LIGHTING_SETTINGS = ['defaultLightingEnabled', 'shadowsEnabled', 'shadowIntensity'];
+const LIGHTING_SETTINGS = ['defaultLightingEnabled', 'defaultLightBrightness', 'shadowsEnabled', 'shadowIntensity'];
 
 export class SceneManager {
   constructor(container, callbacks = {}) {
@@ -3212,6 +3212,8 @@ export class SceneManager {
     for (const meshData of source) {
       const mesh = meshData instanceof EditableMesh ? meshData : EditableMesh.deserialize(meshData);
       mesh.id = freshId();
+      // Objects left hidden in the saved project come in visible.
+      mesh.visible = true;
       if (this.addMesh(mesh) === null) { skipped++; continue; }
       ids.push(mesh.id);
     }
