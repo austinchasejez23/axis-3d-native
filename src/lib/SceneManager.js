@@ -1511,7 +1511,26 @@ export class SceneManager {
       if (this._transformLocked.get(mesh.id) === topology) return;
       this._transformLocked.set(mesh.id, topology);
     }
-    mesh.lockFaceRenderTriangles(); mesh.lockTriangulationDiagonals();
+    mesh.lockFaceRenderTriangles();
+    this._lockDiagonalsKeepingSelection(mesh);
+  }
+
+  // Locking can hide edges, which renumbers the edge list. Selected edges are
+  // kept by their two points, not by their old numbers, so after the locking
+  // the selection still names the same edges and a move moves what is
+  // highlighted (an extruded edge's end, not the long edges beside it).
+  _lockDiagonalsKeepingSelection(mesh) {
+    const sel = this.selection;
+    const keep = sel?.type === 'edge' && sel.meshId === mesh.id && sel.indices?.length > 0;
+    const before = keep ? mesh.getEdges() : null;
+    const keys = keep ? sel.indices.map((i) => before[i]).filter(Boolean).map((e) => edgeKey(e.v1, e.v2)) : null;
+    mesh.lockTriangulationDiagonals();
+    if (!keys) return;
+    const at = new Map(mesh.getEdges().map((e, i) => [edgeKey(e.v1, e.v2), i]));
+    const indices = keys.map((k) => at.get(k)).filter((i) => i != null);
+    if (indices.length !== sel.indices.length || indices.some((v, i) => v !== sel.indices[i])) {
+      this.selection = { ...sel, indices };
+    }
   }
 
   // Gesture over: put the detail back and rebuild whatever was skipped.
@@ -1523,7 +1542,10 @@ export class SceneManager {
       this._liveHighlight = null;
       // Classify the edges once more where the gesture left the vertices,
       // as locking on every frame used to.
-      for (const id of this._transformLocked?.keys() || []) this.getMesh(id)?.lockTriangulationDiagonals();
+      for (const id of this._transformLocked?.keys() || []) {
+        const lockedMesh = this.getMesh(id);
+        if (lockedMesh) this._lockDiagonalsKeepingSelection(lockedMesh);
+      }
       this._transformLocked?.clear();
       const ids = this._liveEditIds ? [...this._liveEditIds] : [];
       this._liveEditIds?.clear();

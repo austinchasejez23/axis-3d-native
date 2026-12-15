@@ -35,7 +35,7 @@ import AddVertexPanel from '@/components/modeler/AddVertexPanel';
 import AngleOverlay from '@/components/modeler/AngleOverlay';
 import MeasureOverlay from '@/components/modeler/MeasureOverlay';
 import TransformDrawer from '@/components/modeler/TransformDrawer';
-import HudPullTab from '@/components/modeler/HudPullTab';
+import HudShell from '@/components/modeler/HudShell';
 import ContextTip from '@/components/modeler/ContextTip';
 import GuideSheet from '@/components/modeler/GuideSheet';
 import HelpPanel from '@/components/modeler/HelpPanel';
@@ -1394,10 +1394,9 @@ export default function Modeler() {
         }
       />
       </div>
-      <div ref={hudPillRef} data-hint="transform-values" className="w-fit max-w-full overflow-hidden rounded-xl" style={{ background: 'rgba(9,13,22,0.26)', border: '1px solid rgba(255,255,255,0.07)', visibility: hudCovered ? 'hidden' : undefined }}>
-      <LivePositionHud onOpenTransform={openTransformValues} />
-      <HudPullTab onOpen={() => openTransformValues(null)} />
-      </div>
+      <HudShell shellRef={hudPillRef} hidden={hudCovered} onOpen={() => openTransformValues(null)}>
+        <LivePositionHud onOpenTransform={openTransformValues} />
+      </HudShell>
       {/* Labels and prompts stack in this same column under the HUD, so they can never overlap it or each other. */}
       <div ref={promptsRef} className="w-full flex flex-col items-center gap-1" style={{ visibility: promptsCovered ? 'hidden' : undefined }}>
       <MultiSelectLabel active={multiSelect} />

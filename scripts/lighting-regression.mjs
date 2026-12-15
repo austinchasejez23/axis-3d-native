@@ -61,6 +61,18 @@ try {
     assert.ok(manager.hemiLight.intensity > 0 && manager.hemiLight.intensity < studioHemi);
     assert.ok(manager.fillLight.intensity >= 0 && manager.fillLight.intensity < studioFill);
     assert.ok(manager.scene.environmentIntensity > 0, 'Metallic surfaces need reflective environment in custom mode');
+    // Stronger lights brighten the room shiny surfaces reflect.
+    {
+      const before = manager.scene.environmentIntensity;
+      const strong = manager._createSceneLight({ id: 'room-test', type: 'point', position: [0, 2, 0], rotation: [0, 0, 0], range: 10, radius: 1, intensity: 5, color: '#ffffff', colorIntensity: 1, shadows: false, shadowIntensity: 0.65 });
+      manager.sceneLights.push(strong);
+      manager.applyLighting();
+      assert.ok(manager.scene.environmentIntensity >= before + 0.99, 'A light at full Intensity brightens what shiny metal reflects');
+      manager.sceneLights.pop();
+      manager._disposeSceneLight(strong);
+      manager.applyLighting();
+      assert.equal(manager.scene.environmentIntensity, before);
+    }
     console.log('PASS: custom lighting retains neutral fill and metal environment');
 
     light.colorIntensity = 0;

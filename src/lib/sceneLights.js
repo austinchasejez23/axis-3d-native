@@ -43,6 +43,22 @@ function makeGizmo(data) {
   return group;
 }
 
+// With your own lights (Default off), how bright the room that shiny surfaces
+// reflect is. Shiny metal shows little of a light directly, only a small bright
+// spot; mostly it shows the room around it. So the room gets brighter as the
+// lights get stronger, the way a strong lamp brightens a real room: a light
+// turned all the way up brightens metal too. Each light adds its share in the
+// same doubling steps as its Intensity; with every light off or turned down,
+// the room stays at its dim floor (0.22).
+function customRoomBrightness(lights) {
+  let share = 0;
+  for (const light of lights || []) {
+    const level = clamp(light.intensity ?? 1.5, 0, 5);
+    share += (2 ** level - 1) / (2 ** 5 - 1);
+  }
+  return 0.22 + Math.min(1.5, share);
+}
+
 export function applySceneLights(SceneManager) {
   const P = SceneManager.prototype;
 
@@ -114,6 +130,7 @@ export function applySceneLights(SceneManager) {
     object.intensity = gain * 1.6;
     // A light turned all the way down casts no shadow either.
     object.castShadow = custom && !!record.shadows && level > 0;
+    if (custom) this.scene.environmentIntensity = customRoomBrightness(this.sceneLights);
     object.shadow.intensity = clamp(record.shadowIntensity, 0, 1);
     object.shadow.radius = record.type === 'point' ? clamp(record.radius * 2, 0, 10) : 3;
     if (record.type === 'spot') {
@@ -228,7 +245,7 @@ export function applySceneLights(SceneManager) {
       this.fillLight.intensity = base ? 0.5 * k : 0;
       this.fillLight.color.set(0xffffff);
     }
-    this.scene.environmentIntensity = base ? 0.5 * k : 0.22;
+    this.scene.environmentIntensity = base ? 0.5 * k : customRoomBrightness(this.sceneLights);
     for (const light of this.sceneLights || []) this._syncSceneLight(light);
   };
   P.setLightingEdit = /** @this {import("./SceneManager").SceneManager} */ function (active) {
