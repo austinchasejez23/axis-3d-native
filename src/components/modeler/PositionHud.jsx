@@ -46,19 +46,21 @@ export default function PositionHud({ hud, onOpenTransform }) {
   const unitTag = display === 'rotation' ? '°' : unit;
 
   return (
-    <div className="pointer-events-auto h-7 px-2 flex items-center justify-center" onPointerDown={(e) => e.stopPropagation()}>
+    // A tap anywhere on the background opens the transform values panel too.
+    <div className="pointer-events-auto h-7 px-2 flex items-center justify-center" onPointerDown={(e) => e.stopPropagation()}
+      onClick={() => onOpenTransform?.(null)}>
       <div className="flex items-center gap-1.5 font-mono text-[10px] leading-none whitespace-nowrap">
         <div className="flex items-center gap-1">
           <button
             className="pointer-events-auto self-start text-[9px] font-bold"
             style={{ color: highlightColor, textShadow: sh }}
-            onClick={() => setMode(display === 'position' ? 'rotation' : display === 'rotation' ? 'scale' : 'position')}
+            onClick={(e) => { e.stopPropagation(); setMode(display === 'position' ? 'rotation' : display === 'rotation' ? 'scale' : 'position'); }}
           >
             {toggleLabel}
           </button>
           <span className="text-[8px]" style={{ color: uiColor, opacity: 0.6, textShadow: sh }}>{unitTag}</span>
         </div>
-        <button type="button" className="flex items-center gap-1.5 font-mono leading-none whitespace-nowrap" onClick={openValues} aria-label="Open transform values">
+        <button type="button" className="flex items-center gap-1.5 font-mono leading-none whitespace-nowrap" onClick={(e) => { e.stopPropagation(); openValues(); }} aria-label="Open transform values">
           {rows.map((r, i) => {
             const axis = display === 'scale' ? AXES[i] : r.label.toLowerCase();
             return (
