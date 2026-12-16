@@ -3,6 +3,7 @@ import { Gauge, Boxes, Zap, Lightbulb } from 'lucide-react';
 import { useTheme, theme } from '@/lib/theme';
 import ColorPicker from './ColorPicker';
 import { setRenderBoostManual } from '@/lib/renderBoost';
+import { setHintsEnabled } from '@/lib/hints';
 
 // Color setting row: tapping the swatch opens the in-app color picker inline
 // (live preview as you drag). The default swatch restores the default color.
@@ -124,7 +125,7 @@ export default function SettingsPanel({ onGestures, onSnapping, onSound = undefi
         <span className="text-white/60 text-[10px] font-semibold uppercase">Help</span>
       </div>
       <div className="divide-y divide-white/10">
-        <LabelToggleRow label="Hints" icon={Lightbulb} enabled={t.hintsEnabled} onToggle={(v) => theme.set({ hintsEnabled: v })} highlightColor={t.highlightColor} uiColor={t.uiColor} />
+        <LabelToggleRow label="Hints" icon={Lightbulb} enabled={t.hintsEnabled} onToggle={(v) => setHintsEnabled(v)} highlightColor={t.highlightColor} uiColor={t.uiColor} />
       </div>
       {(onGestures || onSnapping || onSound) && (
         <>

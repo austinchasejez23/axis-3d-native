@@ -129,14 +129,14 @@ export default function TransformDrawer({ meshId, managerRef, onClose, onApplied
 
   return (
     <div aria-label="Transform controls"
-      className="modeling-panel absolute left-0 top-[env(safe-area-inset-top,0px)] z-50 w-[34vw] max-w-[132px] overflow-y-auto border-r p-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] pointer-events-auto"
+      className="modeling-panel absolute left-0 top-[env(safe-area-inset-top,0px)] z-50 w-[52vw] max-w-[200px] overflow-y-auto border-r p-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] pointer-events-auto"
       style={panelStyle}
     >
         <div className="flex items-center justify-between mb-2">
           <span className="text-[11px] font-semibold" style={{ color: highlightColor }}>Transform</span>
           <button onClick={cancel} style={{ color: uiColor }} className="active:scale-90"><X className="w-4 h-4" /></button>
         </div>
-        <div className={activeKeypad ? "flex min-h-[30rem] flex-col justify-between gap-2 pb-5" : "space-y-2"}>
+        <div className={activeKeypad ? "flex min-h-[30rem] flex-col justify-between gap-4 pb-5" : "space-y-4"}>
           <div>
             <div className="text-[9px] font-semibold uppercase mb-1" style={{ color: uiColor, opacity: 0.7 }}>Position ({unit})</div>
             <div className="space-y-1">
