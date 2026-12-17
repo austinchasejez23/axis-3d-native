@@ -36,7 +36,7 @@ import AngleOverlay from '@/components/modeler/AngleOverlay';
 import MeasureOverlay from '@/components/modeler/MeasureOverlay';
 import TransformDrawer from '@/components/modeler/TransformDrawer';
 import HudShell from '@/components/modeler/HudShell';
-import ContextTip from '@/components/modeler/ContextTip';
+import HelpButton from '@/components/modeler/HelpButton';
 import GuideSheet from '@/components/modeler/GuideSheet';
 import HelpPanel from '@/components/modeler/HelpPanel';
 import ToolAnnouncement from '@/components/modeler/ToolAnnouncement';
@@ -124,12 +124,14 @@ export default function Modeler() {
   // Where the open menu sits: only what it actually covers is hidden.
   const [menuRect, setMenuRect] = useState(null);
   const [tipRef, tipCovered] = useCoveredBy(menuOpen ? menuRect : null);
+  // Opens the transform values exactly as tapping the values box does.
+  const hudOpenRef = useRef(null);
   const [hudPillRef, hudCovered] = useCoveredBy(menuOpen ? menuRect : null);
   const [promptsRef, promptsCovered] = useCoveredBy(menuOpen ? menuRect : null);
   const [gizmoRef, gizmoCovered] = useCoveredBy(menuOpen ? menuRect : null);
   const [handleButtonsRef, handleButtonsCovered] = useCoveredBy(menuOpen ? menuRect : null);
   const [lightingOpen, setLightingOpen] = useState(false);
-  // Orientation reset panel (double-tap the button under Help). What its Undo
+  // Orientation reset panel (double-tap the button on the right, under the view gizmo). What its Undo
   // changed is kept so Cancel can put it back.
   const [orientationOpen, setOrientationOpen] = useState(false);
   const [, setOrientationVersion] = useState(0);
@@ -779,7 +781,7 @@ export default function Modeler() {
     };
   }, []);
 
-  // Orientation reset (right side, under Help): a tap lines the selected
+  // Orientation reset (right side, under the view gizmo): a tap lines the selected
   // geometry's own axes up with the world axes; a double-tap opens its panel.
   const handleOrientationReset = useCallback(() => {
     const manager = managerRef.current;
@@ -1360,9 +1362,6 @@ export default function Modeler() {
           closeMaterials(); closeSculpt(); setLightingOpen(false);
           setMenuOpen(!menuOpen);
         }}
-        helpOpen={helpOpen}
-        counter={!(menuOpen || guideOpen || libraryOpen || transformDrawerOpen) ? <TriangleCounter metric={selectionMetric} /> : null}
-        onHelp={() => { if (helpOpen) { setHelpOpen(false); return; } dismissActiveTool(); setHelpOpen(true); }}
         onUndo={() => { setSnapPanelOpen(false); setFreeTransformPanelOpen(false); handleUndo(); }}
         onRedo={() => { setSnapPanelOpen(false); setFreeTransformPanelOpen(false); handleRedo(); }}
       />
@@ -1372,30 +1371,19 @@ export default function Modeler() {
           it covers. */}
       {!(guideOpen || libraryOpen || transformDrawerOpen) && (<>
       <div className="absolute left-[3.75rem] right-[4.25rem] top-[calc(env(safe-area-inset-top,0px)+0.25rem)] z-[60] flex flex-col items-center gap-1 pointer-events-none">
-      {/* On narrow screens the tip moves right just enough to clear the Orthographic button. */}
-      <div ref={tipRef} className="w-fit max-w-full overflow-hidden rounded-xl" style={{ background: 'rgba(9,13,22,0.26)', border: '1px solid rgba(255,255,255,0.07)', visibility: tipCovered ? 'hidden' : undefined, marginLeft: 'max(0px, calc(382px - 100vw))' }}>
-      <ContextTip
-        context={
-          cut?.kind === 'loop' ? 'cutLoop'
-            : cut?.kind === 'draw' ? 'drawCut'
-            : addVertex ? 'addVertex'
-            : bevelOpen ? 'bevel'
-            : radialArrayOpen ? 'radialArray'
-            : linearArrayOpen ? 'linearArray'
-            : selectionPattern ? 'selectionPattern'
-            : draw?.active ? 'drawFace'
-            : measureMode ? 'measure'
-            : angleMode ? 'angle'
-            : sculptOpen ? 'sculpt'
-            : materialsOpen ? 'surface'
-            : multiSelect ? 'multiSelect'
-            : !selectedMeshId ? 'empty'
-            : selectionMode
-        }
-      />
+      {/* Top row: the triangle counter next to the Menu button, then the
+          information button where the tip line was. The empty slot on the right
+          matches the counter's so the button stays centered; on a narrow screen
+          that slot gives way first, so nothing overlaps. */}
+      <div ref={tipRef} className="flex w-full items-center" style={{ visibility: tipCovered ? 'hidden' : undefined }}>
+        <div className="w-12 shrink-0">{!menuOpen && <TriangleCounter metric={selectionMetric} />}</div>
+        <div className="flex min-w-max flex-1 justify-center">
+          <HelpButton helpOpen={helpOpen} onHelp={() => { if (helpOpen) { setHelpOpen(false); return; } dismissActiveTool(); setHelpOpen(true); }} />
+        </div>
+        <div className="w-12 min-w-0 shrink" aria-hidden="true" />
       </div>
-      <HudShell shellRef={hudPillRef} hidden={hudCovered} onOpen={() => openTransformValues(null)}>
-        <LivePositionHud onOpenTransform={openTransformValues} />
+      <HudShell shellRef={hudPillRef} hidden={hudCovered} onOpen={() => (hudOpenRef.current ? hudOpenRef.current() : openTransformValues(null))}>
+        <LivePositionHud onOpenTransform={openTransformValues} openRef={hudOpenRef} />
       </HudShell>
       {/* Labels and prompts stack in this same column under the HUD, so they can never overlap it or each other. */}
       <div ref={promptsRef} className="w-full flex flex-col items-center gap-1" style={{ visibility: promptsCovered ? 'hidden' : undefined }}>

@@ -1,46 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
-import { Menu, Undo2, Redo2, Info, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Menu, Undo2, Redo2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTheme } from '@/lib/theme';
-import { helpHintActive, stopHelpHint } from '@/lib/helpHint';
 import ViewportModeButtons from '@/components/modeler/ViewportModeButtons';
 import RenderBoostButtons from '@/components/modeler/RenderBoostButtons';
 
 const PANEL = { background: 'rgba(9,13,22,0.38)', border: '1px solid rgba(255,255,255,0.07)' };
 const TOP = 'calc(env(safe-area-inset-top, 0px) + 0.25rem)';
-// Help sits directly under Undo; the axis gizmo sits under Help.
-const HELP_TOP = 'calc(env(safe-area-inset-top, 0px) + 108px)';
-// New users: three slow flashes over four seconds, every two minutes, for the
-// first ten minutes after the app starts.
-const FLASH_FIRST_MS = 4000;
-const FLASH_MS = 4000;
-const FLASH_EVERY_MS = 120000;
-const FLASH_WINDOW_MS = 600000;
-const SIDE_HANDLE_TOP = 'calc(env(safe-area-inset-top, 0px) + 5.6rem)';
+// The side controls' handle sits right under Menu (the triangle counter that
+// was between them is now in the top row).
+const SIDE_HANDLE_TOP = 'calc(env(safe-area-inset-top, 0px) + 3.5rem)';
 // The device's orientation (not the window's shape, which the keyboard changes).
 const isLandscape = () => {
   const type = window.screen?.orientation?.type;
   return type ? type.startsWith('landscape') : !!window.matchMedia?.('(orientation: landscape)').matches;
 };
 
-export default function TopBar({ onMenu, onUndo, onRedo, clayViewport, transparentViewport, freeTransform, snapping, onToggleClayViewport, onToggleTransparentViewport, onToggleFreeTransform, onToggleSnapping, onOpenFreeTransformPanel, onOpenSnapPanel, onFocus, precision, onTogglePrecision, onOpenPrecisionPanel, onHelp, helpOpen, counter }) {
-  const { uiColor, highlightColor, hintsEnabled } = useTheme();
-  // New users: the information button now and then flashes three times.
-  const [helpFlash, setHelpFlash] = useState(false);
-  useEffect(() => {
-    if (helpOpen) stopHelpHint();
-    if (!hintsEnabled || !helpHintActive()) return undefined;
-    let timer;
-    const schedule = (delay) => {
-      // performance.now() counts from when the app started.
-      if (performance.now() + delay >= FLASH_WINDOW_MS) return;
-      timer = setTimeout(() => {
-        setHelpFlash(true);
-        timer = setTimeout(() => { setHelpFlash(false); schedule(FLASH_EVERY_MS); }, FLASH_MS);
-      }, delay);
-    };
-    schedule(FLASH_FIRST_MS);
-    return () => { clearTimeout(timer); setHelpFlash(false); };
-  }, [helpOpen, hintsEnabled]);
+export default function TopBar({ onMenu, onUndo, onRedo, clayViewport, transparentViewport, freeTransform, snapping, onToggleClayViewport, onToggleTransparentViewport, onToggleFreeTransform, onToggleSnapping, onOpenFreeTransformPanel, onOpenSnapPanel, onFocus, precision, onTogglePrecision, onOpenPrecisionPanel }) {
+  const { uiColor } = useTheme();
   // Upright, the side controls stand in a column under the handle. Turned
   // sideways, only the handle shows; the controls slide out to its right in a
   // row, and they start hidden every time the screen is turned sideways.
@@ -81,30 +57,20 @@ export default function TopBar({ onMenu, onUndo, onRedo, clayViewport, transpare
   const btn = 'pointer-events-auto w-full flex items-center justify-center active:scale-95 transition-transform touch-none';
   return (
     <div className="absolute top-0 left-0 right-0 z-30 pointer-events-none">
-      {/* Menu has its own background; the triangle counter has none. */}
+      {/* Menu has its own background. */}
       <div className="absolute left-[6px] w-12 rounded-xl pointer-events-auto" style={{ ...PANEL, top: TOP }}>
         <button onClick={onMenu} aria-label="Menu" style={{ color: uiColor, textShadow: txtShadow }} className={`${btn} h-12`}>
           <Menu className="w-8 h-8" strokeWidth={2.5} />
         </button>
       </div>
-      {counter && (
-        <div className="absolute left-[6px] w-12 rounded-xl pointer-events-auto" style={{ top: 'calc(env(safe-area-inset-top, 0px) + 3.5rem)' }}>
-          {counter}
-        </div>
-      )}
 
-      {/* Redo and Undo share one background; Help has its own, below them. */}
+      {/* Redo and Undo share one background. */}
       <div className="absolute right-[6px] w-14 rounded-xl pointer-events-auto flex flex-col items-center" style={{ ...PANEL, top: TOP }}>
         <button onClick={onRedo} aria-label="Redo" style={{ color: uiColor, textShadow: txtShadow }} className={`${btn} h-12`}>
           <Redo2 className="w-11 h-11" strokeWidth={2.3} />
         </button>
         <button onClick={onUndo} aria-label="Undo" style={{ color: uiColor, textShadow: txtShadow }} className={`${btn} h-12`}>
           <Undo2 className="w-11 h-11" strokeWidth={2.3} />
-        </button>
-      </div>
-      <div className={`absolute right-[6px] w-14 rounded-xl pointer-events-auto flex flex-col items-center ${helpFlash ? 'axis-help-flash' : ''}`} style={{ ...PANEL, top: HELP_TOP, '--axis-help-flash': highlightColor }}>
-        <button onClick={onHelp} aria-label="Help" aria-pressed={!!helpOpen} style={{ color: uiColor, textShadow: txtShadow }} className={`${btn} h-9`}>
-          <Info className="w-5 h-5" strokeWidth={2} />
         </button>
       </div>
 
@@ -162,7 +128,7 @@ export default function TopBar({ onMenu, onUndo, onRedo, clayViewport, transpare
           }
         }}
         className="absolute left-[2px] w-12 rounded-xl py-1 flex flex-col items-center pointer-events-auto transition-transform duration-300 ease-in-out motion-reduce:transition-none"
-        style={{ ...PANEL, top: 'calc(env(safe-area-inset-top, 0px) + 8.6rem)', transform: sideControlsExpanded ? 'translateX(0)' : 'translateX(calc(-100% - 12px))', pointerEvents: sideControlsExpanded ? 'auto' : 'none' }}>
+        style={{ ...PANEL, top: 'calc(env(safe-area-inset-top, 0px) + 6.5rem)', transform: sideControlsExpanded ? 'translateX(0)' : 'translateX(calc(-100% - 12px))', pointerEvents: sideControlsExpanded ? 'auto' : 'none' }}>
         <ViewportModeButtons clay={clayViewport} transparent={transparentViewport}
           onClay={onToggleClayViewport} onTransparent={onToggleTransparentViewport} />
         <div className="h-[10px] w-full" aria-hidden="true" />

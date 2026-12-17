@@ -12,7 +12,7 @@ function HudValue({ value, axis, activeAxis, color, highlightColor }) {
 
 // Context-aware HUD: position while moving, rotation while rotating, dimensions
 // while scaling. Tapping it opens the full transform drawer for typed values.
-export default function PositionHud({ hud, onOpenTransform }) {
+export default function PositionHud({ hud, onOpenTransform, openRef = undefined }) {
   const { uiColor, highlightColor, unit } = useTheme();
   const h = hud || { action: 'idle', x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, sx: 0, sy: 0, sz: 0, activeAxis: null };
   const { action, activeAxis } = h;
@@ -42,13 +42,17 @@ export default function PositionHud({ hud, onOpenTransform }) {
     index: lastAxis.current[display],
   });
 
+  // The pull tab under the box opens the panel the same way.
+  if (openRef) openRef.current = openValues;
+
   const toggleLabel = display === 'scale' ? 'D' : display === 'rotation' ? 'R' : 'P';
   const unitTag = display === 'rotation' ? '°' : unit;
 
   return (
-    // A tap anywhere on the background opens the transform values panel too.
+    // A tap anywhere on the box opens the transform values panel, the same way
+    // wherever it lands.
     <div className="pointer-events-auto h-7 px-2 flex items-center justify-center" onPointerDown={(e) => e.stopPropagation()}
-      onClick={() => onOpenTransform?.(null)}>
+      onClick={openValues}>
       <div className="flex items-center gap-1.5 font-mono text-[10px] leading-none whitespace-nowrap">
         <div className="flex items-center gap-1">
           <button

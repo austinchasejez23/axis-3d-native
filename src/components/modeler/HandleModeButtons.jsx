@@ -11,8 +11,8 @@ import { handleToolApplies } from '@/lib/transformHandles';
 const PANEL = { background: 'rgba(9,13,22,0.38)', border: '1px solid rgba(255,255,255,0.07)' };
 // Under the view gizmo, on the right: the chevron, and the buttons one space
 // (48px, as on the left) below it. Sideways, the buttons sit beside it instead.
-const TOP = 'calc(env(safe-area-inset-top, 0px) + 244px)';
-const BUTTONS_TOP = 'calc(env(safe-area-inset-top, 0px) + 292px)';
+const TOP = 'calc(env(safe-area-inset-top, 0px) + 190px)';
+const BUTTONS_TOP = 'calc(env(safe-area-inset-top, 0px) + 238px)';
 const TOOLS = [
   { id: 'move', label: 'Move', Icon: MoveHorizontal },
   { id: 'rotate', label: 'Rotate', Icon: RotateCw },
