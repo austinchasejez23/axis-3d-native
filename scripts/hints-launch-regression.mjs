@@ -12,26 +12,32 @@ globalThis.localStorage = {
   removeItem: (key) => memory.delete(key),
 };
 
-const server = await createServer({
-  configFile: false, root: process.cwd(), resolve: { alias: { '@': process.cwd() + '/src' } },
-  server: { middlewareMode: true, hmr: false },
-  optimizeDeps: { noDiscovery: true, entries: [] }, appType: 'custom', logLevel: 'silent',
-});
-// One app launch: load the start-up modules fresh, in the same order as main.jsx.
+// One app launch: a fresh module loader each time, so every start-up module
+// runs exactly once per launch, the same as in the app.
+const servers = [];
 async function launch() {
-  server.moduleGraph.invalidateAll();
+  const server = await createServer({
+    configFile: false, root: process.cwd(), resolve: { alias: { '@': process.cwd() + '/src' } },
+    server: { middlewareMode: true, hmr: false },
+    optimizeDeps: { noDiscovery: true, entries: [] }, appType: 'custom', logLevel: 'silent',
+  });
+  servers.push(server);
+  // Same order as main.jsx.
   await server.ssrLoadModule('/src/lib/helpHint.js');
   const hints = await server.ssrLoadModule('/src/lib/hints.js');
   const { theme } = await server.ssrLoadModule('/src/lib/theme.js');
   return { hints, theme };
 }
+const launches = () => JSON.parse(memory.get('axis3d.helpHint.v1') || '{}').sessions;
 try {
   // A brand-new install.
   let { hints, theme } = await launch();
+  assert.equal(launches(), 1, 'Each launch is counted once');
   assert.equal(theme.hintsEnabled, true, 'Launch 1: Hints on');
   hints.countHintShown('library');
   hints.completeHint('transform');
   ({ hints, theme } = await launch());
+  assert.equal(launches(), 2, 'Each launch is counted once');
   assert.equal(theme.hintsEnabled, true, 'Launch 2: Hints still on');
   ({ hints, theme } = await launch());
   assert.equal(theme.hintsEnabled, false, 'Launch 3: Hints turned themselves off');
@@ -62,5 +68,5 @@ try {
   assert.equal(theme.hintsEnabled, true, 'An existing user keeps Hints on');
   console.log('PASS: an existing user keeps their Hints setting');
 } finally {
-  await server.close();
+  await Promise.all(servers.map((server) => server.close()));
 }
