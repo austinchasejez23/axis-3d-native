@@ -194,7 +194,7 @@ export default function Modeler() {
   useEffect(() => { if (!freeTransform) setFreeTransformPanelOpen(false); }, [freeTransform]);
   useEffect(() => { if (!snapToGrid) setSnapPanelOpen(false); }, [snapToGrid]);
   useEffect(() => { if (!precision) setPrecisionPanelOpen(false); }, [precision]);
-  // Resistance slows moves, turns and scales. The share of the finger's motion
+  // Precision slows moves, turns and scales. The share of the finger's motion
   // that still applies falls with the square of what is left of the slider, so
   // it bites harder: 50% → 1/4 speed, 80% → 1/25, 95% → 1/400.
   useEffect(() => { if (managerRef.current) managerRef.current.precisionFactor = precision ? (1 - precisionIntensity / 100) ** 2 : 1; }, [precision, precisionIntensity]);

@@ -12,7 +12,7 @@ const SNAP_HINT = 'Double-tap the Snapping icon for settings';
 const SNAP_HINT_WIDTH_REM = 12;
 const FREE_HINT = 'Double-tap the Free Transform icon for settings';
 const FREE_HINT_WIDTH_REM = 12;
-const RESISTANCE_HINT = 'Double-tap the Resistance icon for settings';
+const RESISTANCE_HINT = 'Double-tap the Precision icon for settings';
 
 // `row`: laid out side by side (the sideways side-controls row), with each
 // button's name shown under it instead of beside it.
@@ -66,7 +66,7 @@ export default function RenderBoostButtons({ freeTransform, snapping, onToggleFr
   };
   const handleResistanceTap = () => {
     window.dispatchEvent(new CustomEvent('axis-tool-selected', { detail: { label: RESISTANCE_HINT, widthRem: 12, small: true } }));
-    select('Resistance', onTogglePrecision);
+    select('Precision', onTogglePrecision);
   };
   const handleSnapTap = () => {
     if (!snapping) window.dispatchEvent(new CustomEvent('axis-tool-selected', { detail: { label: SNAP_HINT, widthRem: SNAP_HINT_WIDTH_REM, small: true } }));
@@ -102,8 +102,8 @@ export default function RenderBoostButtons({ freeTransform, snapping, onToggleFr
         </button>
       </div>
       <div className={gap} aria-hidden="true" />
-      <button {...tapProps('precision', handleResistanceTap, onOpenPrecisionPanel)} aria-label="Toggle resistance" aria-pressed={precision} title="Double-tap for resistance settings" style={style(precision)} className={button}>
-        {notice === 'Resistance' && <span className={name}>Resistance</span>}
+      <button {...tapProps('precision', handleResistanceTap, onOpenPrecisionPanel)} aria-label="Toggle precision" aria-pressed={precision} title="Double-tap for precision settings" style={style(precision)} className={button}>
+        {notice === 'Precision' && <span className={name}>Precision</span>}
         <ResistanceIcon className="w-5 h-5 shrink-0" />
       </button>
       <div className={gap} aria-hidden="true" />

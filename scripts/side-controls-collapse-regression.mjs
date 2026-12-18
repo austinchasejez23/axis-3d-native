@@ -36,7 +36,7 @@ for (const label of ['Toggle clay viewport', 'Toggle transparent viewport']) {
 }
 for (const label of [
   'Toggle free transform',
-  'Toggle snapping', 'Toggle resistance', 'Focus on selection',
+  'Toggle snapping', 'Toggle precision', 'Focus on selection',
 ]) {
   assert.ok(boost.includes('aria-label="' + label + '"'), 'Retain ' + label);
 }
