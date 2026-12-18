@@ -4,11 +4,23 @@ import { useTheme } from '@/lib/theme';
 import { setHelpToolsOpen } from '@/lib/helpMode';
 import { HELP_BASICS, HELP_GESTURES, HELP_SECTIONS, HELP_MATERIALS, findHelpEntry } from '@/lib/helpContent';
 
-// Help panel. Pages: main (Gestures / Tools / Materials buttons + basics), tools
+// Help panel. Gestures / Tools / Materials buttons stay at the top of every page.
+// Pages: main (basics), tools
 // (every tool + what it does), gestures, materials (Paint, Material, Texture). While the tools page is open, tapping a tool
 // in the viewport does not run it; it scrolls this list to that tool and
 // highlights it.
 const GAP = 'h-[18px] shrink-0'; // one line of body text
+
+// A title in the highlight color over its text; a blank line in the text
+// starts a new paragraph. Same look on every page.
+function TitledText({ name, text, labelClass, color }) {
+  return (
+    <div>
+      <div className={labelClass} style={{ color }}>{name}</div>
+      <div className="flex flex-col gap-[9px]">{text.split('\n\n').map((para) => <div key={para}>{para}</div>)}</div>
+    </div>
+  );
+}
 
 export default function HelpPanel({ onClose }) {
   const { uiColor, highlightColor } = useTheme();
@@ -65,21 +77,20 @@ export default function HelpPanel({ onClose }) {
           </div>
         </div>
 
+        {/* Gestures, Tools and Materials stay at the top on every page. */}
+        <div className="mb-2 flex shrink-0 gap-1.5">
+          <button type="button" onClick={() => go('gestures')} className={buttonClass} style={{ color: uiColor }}>Gestures</button>
+          <button type="button" onClick={() => go('tools')} className={buttonClass} style={{ color: uiColor }}>Tools</button>
+          <button type="button" onClick={() => go('materials')} className={buttonClass} style={{ color: uiColor }}>Materials</button>
+        </div>
+
         <div ref={scrollRef} className="modeling-value relative min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-lg px-2 pb-2 text-[13px] leading-snug" style={{ color: uiColor }}>
           <div className={GAP} />
 
           {view === 'main' && (
-            <>
-              <div className="flex gap-1.5">
-                <button type="button" onClick={() => go('gestures')} className={buttonClass} style={{ color: uiColor }}>Gestures</button>
-                <button type="button" onClick={() => go('tools')} className={buttonClass} style={{ color: uiColor }}>Tools</button>
-                <button type="button" onClick={() => go('materials')} className={buttonClass} style={{ color: uiColor }}>Materials</button>
-              </div>
-              <div className={GAP} />
-              <ul className="flex flex-col gap-[9px] pl-4" style={{ listStyle: 'disc' }}>
-                {HELP_BASICS.map((line) => <li key={line}>{line}</li>)}
-              </ul>
-            </>
+            <div className="flex flex-col gap-[9px]">
+              {HELP_BASICS.map(([name, text]) => <TitledText key={name} name={name} text={text} labelClass={labelClass} color={highlightColor} />)}
+            </div>
           )}
 
           {view === 'tools' && (
@@ -141,12 +152,7 @@ export default function HelpPanel({ onClose }) {
 
           {view === 'gestures' && (
             <div className="flex flex-col gap-[9px]">
-              {HELP_GESTURES.map(([name, text]) => (
-                <div key={name}>
-                  <div className={labelClass} style={{ color: highlightColor }}>{name}</div>
-                  <div>{text}</div>
-                </div>
-              ))}
+              {HELP_GESTURES.map(([name, text]) => <TitledText key={name} name={name} text={text} labelClass={labelClass} color={highlightColor} />)}
             </div>
           )}
         </div>
