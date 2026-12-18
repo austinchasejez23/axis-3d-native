@@ -1,5 +1,4 @@
 // Shared gesture-help content: the full guide shown in the Guides sheet.
-// (The rotating top-of-screen tips live in contextTips.js instead.)
 
 export const GUIDE_SECTIONS = [
   {

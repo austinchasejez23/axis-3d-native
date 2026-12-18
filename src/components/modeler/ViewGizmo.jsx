@@ -150,8 +150,8 @@ export default function ViewGizmo({ managerRef, coverRef = undefined, hidden = f
       viewBox={`0 0 ${S} ${S}`}
       className="absolute right-[4.5px] z-30 pointer-events-none"
       style={{
-        // Under the information button; right edge stays on screen.
-        top: 'calc(env(safe-area-inset-top, 0px) + 162px)',
+        // Under Undo; right edge stays on screen.
+        top: 'calc(env(safe-area-inset-top, 0px) + 108px)',
         filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.7))',
         visibility: hidden ? 'hidden' : undefined,
       }}

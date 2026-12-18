@@ -19,7 +19,7 @@ export const HELP_BASICS = [
   'Change the Background, Grid and Highlight colors: Menu > Viewport > Colors.',
   'Grid size and step: tap Grid in Menu > Viewport. Typed values apply with the check mark.',
   'Toggle Grid, Orthographic, Tool labels, Wireframe and Dimensions: Menu > Viewport.',
-  'Open the settings for Free Transform, Snapping and Resistance: double-tap the button.',
+  'Open the settings for Free Transform, Snapping and Precision: double-tap the button.',
   'Move, rotate and scale with handles: tap the Manipulator button on the right, under Reset orientation, then pick Move, Rotate or Scale under it.',
 ];
 
@@ -162,7 +162,7 @@ const SIDE = [
   { key: 'side:orientation', side: 'orientation', label: 'Reset orientation', icon: OrientationResetIcon, desc: `Sets the selected objects' rotation to 0° without moving them, lining their own axes up with the world axes so scaling follows the world axes. With faces, edges or vertices selected, only their rotation values go to 0° and the object isn't changed. Double-tap to open its panel and undo the last reset of an object.` },
   { key: 'side:free', side: 'free', label: 'Free Transform', icon: Move3D, desc: `Turns Free Transform on or off. Double-tap to open its settings panel.` },
   { key: 'side:snap', side: 'snap', label: 'Snapping', icon: Magnet, desc: `Snaps movement to set distances and angles. Double-tap to open its settings panel. Its settings are also in Menu > Settings > Snapping.` },
-  { key: 'side:precision', side: 'precision', label: 'Resistance', icon: ResistanceIcon, desc: `Adds resistance to moving, turning and scaling for finer control. Double-tap to open its settings panel: at 50% the selection moves 1/4 as far as your finger, at 80% 1/25.` },
+  { key: 'side:precision', side: 'precision', label: 'Precision', icon: ResistanceIcon, desc: `Slows moving, turning and scaling for finer control. Double-tap to open its settings panel: at 50% the selection moves 1/4 as far as your finger, at 80% 1/25.` },
   { key: 'side:focus', side: 'focus', label: 'Focus', icon: Crosshair, desc: 'Re-centers the camera on the selection.' },
   { key: 'side:axes', side: 'axes', label: 'X/Y/Z axes', icon: Axis3d, desc: 'Shows which way the camera faces. Tap X, Y or Z to look at the scene from that side.' },
   { key: 'side:handles', side: 'handles', label: 'Manipulator', icon: ManipulatorIcon, desc: 'Turns the manipulator on or off. When it is on, you move, rotate and scale the selection with handles, and finger gestures on the selection move the camera instead. Move, Rotate and Scale show under this button. You can switch between them with or without a selection.' },

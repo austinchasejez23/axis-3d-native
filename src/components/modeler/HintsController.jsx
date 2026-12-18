@@ -9,7 +9,7 @@ const TOOL_CELL = '[data-tool-grid] [data-tool-cell]';
 const LIBRARY = '[aria-label="Library"]';
 const VIEWPORT_ROW = '[data-hint="menu-viewport"]';
 // Side buttons that open a settings panel when double-tapped.
-const DOUBLE_TAP = ['[aria-label="Toggle snapping"]', '[aria-label="Toggle resistance"]', '[aria-label="Toggle free transform"]'];
+const DOUBLE_TAP = ['[aria-label="Toggle snapping"]', '[aria-label="Toggle precision"]', '[aria-label="Toggle free transform"]'];
 // A hint never follows straight on from another.
 const GAP_MS = 3000;
 // A press on a tool this long is the hold that moves or hides it.
@@ -27,7 +27,7 @@ const visible = (target) => {
 //  - picking a different mode: "Tap again for tools" at that mode's button;
 //  - tools open: "Tap to expand tools" at the chevron, or (another time)
 //    "Touch and hold a tool to move or hide it";
-//  - a single tap on Snapping, Resistance or Free Transform: "Double-tap for settings";
+//  - a single tap on Snapping, Precision or Free Transform: "Double-tap for settings";
 //  - an empty scene: "Tap to add a shape" at Library;
 //  - the first selection: "Tap to edit transform values" at the HUD;
 //  - after the first drag of a selection: twist and pinch, at the selection;

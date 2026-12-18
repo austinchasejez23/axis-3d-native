@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import HudNumberPad from './HudNumberPad';
 import NumericValueField from '@/components/modeler/NumericValueField';
 import { formatValue3 } from '@/lib/units';
@@ -73,17 +73,16 @@ export default function TransformValueRow({ label, value, onChange: change, colo
   }, [autoFocus, focusSeq]);
 
   return (
+    // Down on the left of the value, up on the right, each as tall as the value.
     <div className="flex items-center gap-1">
-      <span className="w-3 text-center text-[10px]" style={{ color: keypadOpen ? highlightColor : color }}>{label}</span>
+      <span className="w-3 shrink-0 text-center text-[10px]" style={{ color: keypadOpen ? highlightColor : color }}>{label}</span>
+      <button type="button" onClick={() => adjust(-1)} aria-label={`Decrease ${label}`} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-white/10 active:scale-90">
+        <ChevronLeft className="h-4 w-4" style={{ color }} />
+      </button>
       <NumericValueField ref={inputRef} label={`${label} value`} value={draft} active={keypadOpen} onOpen={openPad} onKey={pressKey} onClose={closePad} color={color} highlightColor={highlightColor} className="h-8 text-[11px]" />
-      <div className="flex flex-col gap-0.5">
-        <button type="button" onClick={() => adjust(1)} aria-label={`Increase ${label}`} className="flex h-[15px] w-6 items-center justify-center rounded bg-white/10 active:scale-90">
-          <ChevronUp className="h-3 w-3" style={{ color }} />
-        </button>
-        <button type="button" onClick={() => adjust(-1)} aria-label={`Decrease ${label}`} className="flex h-[15px] w-6 items-center justify-center rounded bg-white/10 active:scale-90">
-          <ChevronDown className="h-3 w-3" style={{ color }} />
-        </button>
-      </div>
+      <button type="button" onClick={() => adjust(1)} aria-label={`Increase ${label}`} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-white/10 active:scale-90">
+        <ChevronRight className="h-4 w-4" style={{ color }} />
+      </button>
       <HudNumberPad open={keypadOpen} onKey={pressKey} onClose={closePad} decimal signed />
     </div>
   );

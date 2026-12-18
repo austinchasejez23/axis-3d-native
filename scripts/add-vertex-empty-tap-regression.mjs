@@ -80,8 +80,11 @@ try {
   const bar = fs.readFileSync('src/components/modeler/BottomToolbar.jsx','utf8');
   const top = fs.readFileSync('src/components/modeler/TopBar.jsx','utf8');
   assert.match(counter, /h-5 w-full flex items-center justify-center/, 'Counter must be centered inside its assigned top-bar slot');
-  assert.equal((top.match(/absolute left-\[6px\] w-12 rounded-xl pointer-events-auto/g) || []).length, 2,
-    'Menu and triangle counter must occupy matching 48px slots');
+  assert.equal((top.match(/absolute left-\[6px\] w-12 rounded-xl pointer-events-auto/g) || []).length, 1,
+    'Menu occupies a 48px slot');
+  const modeler = fs.readFileSync('src/pages/Modeler.jsx','utf8');
+  assert.match(modeler, /<div className="w-12 shrink-0">\{!menuOpen && <TriangleCounter/,
+    'The triangle counter sits in a 48px slot in the top row, next to Menu');
   assert.equal((top.match(/absolute left-\[2px\] w-12 rounded-xl pointer-events-auto/g) || []).length, 1,
     'The fixed side chevron sits a few px left of the Menu, with the six controls');
   assert.match(bar, /left-0 right-0 z-30 px-1 pb-\[calc\(0\.75rem\+var\(--axis-safe-bottom/, 'Bottom bar should sit where the tool panels\' bottom row sits');

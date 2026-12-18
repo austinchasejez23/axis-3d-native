@@ -26,8 +26,8 @@ assert.match(source, /translateX\(calc\(-100% - 12px\)\)/,
 assert.match(source, /sideControlsRef\.current\.inert = !expanded/,
   'Off-screen controls must be inert and unavailable to keyboard focus');
 assert.match(source, /motion-reduce:transition-none/);
-assert.match(source, /\+ 5\.6rem\)/, 'Fixed chevron must occupy the former top control position');
-assert.match(source, /\+ 8\.6rem\)/, 'Six controls move down enough to make space for the chevron');
+assert.match(source, /\+ 3\.5rem\)/, 'Fixed chevron sits right under Menu, where the triangle counter was');
+assert.match(source, /\+ 6\.5rem\)/, 'Six controls sit under the chevron, moved up with it');
 assert.match(source, /<ViewportModeButtons clay=\{clayViewport\} transparent=\{transparentViewport\}/);
 assert.match(source, /<RenderBoostButtons freeTransform=\{freeTransform\}/);
 assert.match(source, /transition-transform duration-300 ease-in-out/, 'Entire group must animate as one');
@@ -36,7 +36,7 @@ for (const label of ['Toggle clay viewport', 'Toggle transparent viewport']) {
 }
 for (const label of [
   'Toggle free transform',
-  'Toggle snapping', 'Toggle resistance', 'Focus on selection',
+  'Toggle snapping', 'Toggle precision', 'Focus on selection',
 ]) {
   assert.ok(boost.includes('aria-label="' + label + '"'), 'Retain ' + label);
 }
