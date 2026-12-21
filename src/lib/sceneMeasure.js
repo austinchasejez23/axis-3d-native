@@ -43,7 +43,8 @@ export function applySceneMeasure(SceneManager) {
 
     // Otherwise the nearest point along any edge's screen projection.
     if (!point) {
-      const edges = (mesh.visibleEdges && mesh.visibleEdges.length) ? mesh.visibleEdges : mesh.getEdges();
+      // The object's real edges only (see measurements.js).
+      const edges = mesh.getEdges();
       let bestE = SNAP_PX;
       let bestW = null;
       for (const e of edges) {
