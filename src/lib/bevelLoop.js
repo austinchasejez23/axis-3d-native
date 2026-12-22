@@ -816,20 +816,22 @@ export function bevelLoopEdges(sm, options = {}) {
     if (!made && straightA && straightB) {
       made = createPipeBendSweep({ perEdge, corners, radius, legA: straightA.axis, legB: straightB.axis, straightLegs: true });
     }
-    // A normal bevel across a bent tube rounds the bend the same way: the tube's
-    // section is carried around the corner, starting the entered distance down
-    // each leg. Moving every point along its own small arc instead kept the
-    // stretched corner section all the way round, so the bend just got wider.
-    if (!made && rigidLegs?.dA && rigidLegs?.dB) {
-      const legA = rigidLegs.dA.axis, legB = rigidLegs.dB.axis;
-      const omega = Math.PI - Math.acos(THREE.MathUtils.clamp(legA.dot(legB), -1, 1));
-      if (omega > 1e-3 && omega < Math.PI - 1e-3) {
-        made = createPipeBendSweep({ perEdge, corners, radius: radius / Math.tan(omega / 2), legA, legB });
-      }
-    }
     return made;
   };
   let tubeSweep = makeTubeSweep(r);
+  // A normal bevel across a bent tube sets back every loop vertex the same
+  // entered distance down each leg, inside and outside of the bend alike, and
+  // rounds each corner between those two points. Carrying the section around
+  // one bend axis instead (the pipe elbow, which is what Sweep does) left the
+  // inside of the bend almost sharp and fanned the outside far wider than the
+  // entered radius.
+  const rigidBend = !sweep && !!(rigidAxis('dA') && rigidAxis('dB'));
+  // Where the bevel leaves each leg (t = 0 on side A, 1 on side B) at a radius.
+  const legEnds = (radius) => {
+    if (!rigidBend) return makeTubeSweep(radius);
+    return (i, t) => corners[i].vv.clone().addScaledVector(rigidAxis(t === 0 ? 'dA' : 'dB'), radius);
+  };
+  const bendEnds = tubeSweep || (rigidBend ? legEnds(r) : null);
 
   // The bend has to start and end on the straight part of each leg. Beyond the
   // last ring of a straight leg the tube ends or turns again (another bend);
@@ -837,7 +839,7 @@ export function bevelLoopEdges(sm, options = {}) {
   // tube. Measure how far each leg runs straight, and refuse a radius whose
   // bend does not fit, saying the largest one that does — the same rule as
   // every other bevel: never a different size than the one entered.
-  if (tubeSweep && !absorbDepthOf(options)) {
+  if (bendEnds && !absorbDepthOf(options)) {
     const straightRun = (key) => {
       const first = straightLeg(key);
       if (!first) return null;
@@ -880,11 +882,11 @@ export function bevelLoopEdges(sm, options = {}) {
       }
       return true;
     };
-    if (!fits(tubeSweep)) {
+    if (!fits(bendEnds)) {
       let lo = 0, hi = r;
       for (let k = 0; k < 40; k++) {
         const mid = (lo + hi) / 2;
-        if (fits(makeTubeSweep(mid))) lo = mid; else hi = mid;
+        if (fits(legEnds(mid))) lo = mid; else hi = mid;
       }
       // In the app's unit, as the Radius field shows it.
       const show = (v) => formatLength(v, theme.unit);
@@ -901,14 +903,14 @@ export function bevelLoopEdges(sm, options = {}) {
   // the bend, so it is merged into the selected loop and the bend is rebuilt;
   // the leg beyond it is left where it was.
   const absorbDepth = options._absorbDepth || 0;
-  if (tubeSweep && absorbDepth < 64) {
+  if (bendEnds && absorbDepth < 64) {
     for (const [key, t] of [['dA', 0], ['dB', 1]]) {
       const leg = straightLeg(key);
       if (!leg) continue;
       let passes = false;
       for (let i = 0; i < N && !passes; i++) {
         const pv = corners[i].vv;
-        const end = tubeSweep(i, t);
+        const end = bendEnds(i, t);
         const reach = V3(mesh.getVertex(leg.ring[i])).sub(pv).dot(leg.axis);
         if (end && end.clone().sub(pv).dot(leg.axis) >= reach * 0.98) passes = true;
       }
