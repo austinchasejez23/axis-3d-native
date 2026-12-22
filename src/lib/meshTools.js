@@ -190,9 +190,10 @@ export function targetMergeVertices(sm) {
     && pair.sourceId !== pair.targetId
     && mesh.vertices.some(v => v.id === pair.sourceId)
     && mesh.vertices.some(v => v.id === pair.targetId);
-  if (!validPair && sel.indices.length < 2) return;
-  const targetVid = validPair ? pair.targetId : mesh.vertices[sel.indices[sel.indices.length - 1]].id;
-  const toMerge = validPair ? new Set([pair.sourceId]) : new Set(sel.indices.slice(0, -1).map(i => mesh.vertices[i].id));
+  // Only a tapped pair, never a multiselect.
+  if (!validPair || sm.multiSelect || sel.indices.length > 1) return;
+  const targetVid = pair.targetId;
+  const toMerge = new Set([pair.sourceId]);
   sm.pushUndo();
   // Keep every visible edge whose endpoints stay distinct, even if the face
   // that supplied it becomes degenerate and has to be removed.
