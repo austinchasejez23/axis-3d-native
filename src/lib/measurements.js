@@ -145,10 +145,12 @@ export function getMeasurements(manager, option = 'edge', showConnectingEdges = 
 
   if (wantEdge && mode === 'object') {
     // In object mode only the few forward-most edges — closest to the camera,
-    // and not occluded — carry labels, never every edge of the object.
-    const drawEdges = (mesh.visibleEdges && mesh.visibleEdges.length) ? mesh.visibleEdges : edges;
+    // and not occluded — carry labels, never every edge of the object. Only the
+    // object's real edges count: the remembered "visible" list can still hold
+    // two points that are no longer joined (after a bevel, say), which gave
+    // labels like 35 in spanning two sections.
     const candidates = [];
-    for (const e of drawEdges) {
+    for (const e of edges) {
       const va = mesh.getVertex(e.v1), vb = mesh.getVertex(e.v2);
       if (!va || !vb) continue;
       const wa = new THREE.Vector3(va.x, va.y, va.z).applyMatrix4(wm);

@@ -537,24 +537,23 @@ export class SceneManager {
     const mesh = createPrimitive(type, segments);
     const projectedTriangles = this.meshes.reduce((sum, item) => sum + item.getTriangleCount(), 0) + mesh.getTriangleCount();
     if (this.triangleLimit && projectedTriangles > this.triangleLimit) { this.cb.onTriangleLimit?.(); return null; }
-    // The first primitive retains its factory geometry, size, and original
-    // grid placement. Later primitives are centred on the view.
+    // Every new shape starts at its factory size, kept between 15% and 50% of
+    // the view's height so it is never tiny on screen and never fills it. The
+    // first one in an empty scene sits on the grid at the middle; later ones
+    // are centred on the view.
+    const primitiveBounds = new THREE.Box3();
+    for (const vertex of mesh.vertices) primitiveBounds.expandByPoint(new THREE.Vector3(vertex.x, vertex.y, vertex.z));
+    const primitiveSize = primitiveBounds.getSize(new THREE.Vector3());
+    const longest = Math.max(primitiveSize.x, primitiveSize.y, primitiveSize.z, 1e-6);
+    const visibleHeight = 2 * Math.max(0.1, this.cameraDist) * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    const targetSize = THREE.MathUtils.clamp(longest, visibleHeight * 0.15, visibleHeight * 0.5);
+    const scale = Math.max(0.0001, targetSize / longest);
+    mesh.scale.setScalar(scale);
     if (this.meshes.length === 0) {
       let minY = Infinity;
       for (const v of mesh.vertices) if (v.y < minY) minY = v.y;
-      if (Number.isFinite(minY)) mesh.position.y = -minY * (mesh.scale.y || 1);
+      if (Number.isFinite(minY)) mesh.position.y = -minY * scale;
     } else {
-      const primitiveBounds = new THREE.Box3();
-      for (const vertex of mesh.vertices) primitiveBounds.expandByPoint(new THREE.Vector3(vertex.x, vertex.y, vertex.z));
-      const size = primitiveBounds.getSize(new THREE.Vector3());
-      const longest = Math.max(size.x, size.y, size.z, 1e-6);
-      // A new part starts at its factory size, like the first object, kept
-      // between 15% and 50% of the view's height so it is never tiny on
-      // screen and never fills it.
-      const visibleHeight = 2 * Math.max(0.1, this.cameraDist) * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-      const targetSize = THREE.MathUtils.clamp(longest, visibleHeight * 0.15, visibleHeight * 0.5);
-      const scale = Math.max(0.0001, targetSize / longest);
-      mesh.scale.setScalar(scale);
       const center = primitiveBounds.getCenter(new THREE.Vector3()).multiplyScalar(scale);
       mesh.position.copy(this.cameraTarget).sub(center);
     }
@@ -3000,7 +2999,8 @@ export class SceneManager {
     const toDeg = (r) => q3(r * 180 / Math.PI);
     const action = this.activeAction;
     if (!sel.meshId) {
-      this.cb.onHudChange?.({ action, x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, sx: 1, sy: 1, sz: 1, label: 'Pos. (in)', activeAxis: null });
+      // Nothing selected has no size.
+      this.cb.onHudChange?.({ action, x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, sx: 0, sy: 0, sz: 0, label: 'Pos. (in)', activeAxis: null });
       return;
     }
     const mesh = this.getMesh(sel.meshId);
@@ -3029,9 +3029,21 @@ export class SceneManager {
     } else {
       rot = { rx: toDeg(mesh.rotation.x), ry: toDeg(mesh.rotation.y), rz: toDeg(mesh.rotation.z) };
     }
-    // Dimensions HUD reports the whole object's extents, even while a face,
-    // edge or vertex is selected. Otherwise an extending face reports its own
-    // near-zero thickness instead of the growing overall length.
+    // W, H and D are the size of what is selected: the whole object in object
+    // mode, and only the selected faces, edges or vertices otherwise, so scaling
+    // a face shows that face's size changing. Typed W, H and D resize the same
+    // thing (setSelectionDimension).
+    if (sel.type !== 'object') {
+      const b = this.getSelectionBounds();
+      const center = this.getDisplayCenter();
+      this.cb.onHudChange?.({
+        action,
+        x: q3(center.x), y: q3(center.y), z: q3(center.z),
+        ...rot, sx: q3(b.sx), sy: q3(b.sy), sz: q3(b.sz),
+        label: 'Pos. (in)', activeAxis: this.activeAxis
+      });
+      return;
+    }
     const wm = this.getWorldMatrix(mesh);
     const minBounds = new THREE.Vector3(Infinity, Infinity, Infinity);
     const maxBounds = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
@@ -3051,25 +3063,15 @@ export class SceneManager {
       ? { sx: maxBounds.x - minBounds.x, sy: maxBounds.y - minBounds.y, sz: maxBounds.z - minBounds.z }
       : { sx: 0, sy: 0, sz: 0 };
     const size = { sx: q3(rawSize.sx), sy: q3(rawSize.sy), sz: q3(rawSize.sz) };
-    if (sel.type === 'object') {
-      // Position values are always the selection's center point, never the
-      // object's modeling origin.
-      const center = this.getDisplayCenter();
-      this.cb.onHudChange?.({
-        action,
-        x: q3(center.x), y: q3(center.y), z: q3(center.z),
-        ...rot, ...size,
-        label: 'Pos. (in)', activeAxis: this.activeAxis
-      });
-    } else {
-      const center = this.getDisplayCenter();
-      this.cb.onHudChange?.({
-        action,
-        x: q3(center.x), y: q3(center.y), z: q3(center.z),
-        ...rot, ...size,
-        label: 'Pos. (in)', activeAxis: this.activeAxis
-      });
-    }
+    // Position values are always the selection's center point, never the
+    // object's modeling origin.
+    const center = this.getDisplayCenter();
+    this.cb.onHudChange?.({
+      action,
+      x: q3(center.x), y: q3(center.y), z: q3(center.z),
+      ...rot, ...size,
+      label: 'Pos. (in)', activeAxis: this.activeAxis
+    });
   }
 
   // === GESTURES ===

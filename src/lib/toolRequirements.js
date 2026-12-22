@@ -43,9 +43,12 @@ export function getToolRequirementNotice(manager, toolId) {
   }
   if (mode === 'vertex') {
     if (toolId === 'target_merge') {
+      // Only a tapped pair: one vertex, then the vertex it merges into.
+      // Never with multiselect.
+      if (manager.multiSelect || count > 1) return 'Target merge doesn\'t work with multiselect. Tap a vertex, then the vertex to merge it into';
       const pair = manager.targetMergePair;
       const validPair = pair?.meshId === selection.meshId && pair.sourceId != null && pair.sourceId !== pair.targetId;
-      if (!validPair && count < 2) return 'Select a source vertex, then a target vertex to merge into';
+      if (!validPair) return 'Select a source vertex, then a target vertex to merge into';
     }
     const needed = toolId === 'create_face' ? 3 : ['connect', 'merge'].includes(toolId) ? 2 : ['delete', 'bevel', 'dissolve'].includes(toolId) ? 1 : 0;
     if (count < needed) return `Select ${needed === 1 ? 'a vertex' : `${needed} or more vertices`} to ${toolId.replace(/_/g, ' ')}`;

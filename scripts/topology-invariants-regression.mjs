@@ -340,11 +340,30 @@ try {
     check(m);
   }
   {
+    // Target merge takes a tapped pair: one vertex, then the one it merges into.
     const { m } = makeQuad();
-    const sm = managerFor(m, 'vertex', [0, 1]);
+    const sm = managerFor(m, 'vertex', [1]);
+    sm.targetMergePair = { meshId: m.id, sourceId: m.vertices[0].id, targetId: m.vertices[1].id };
     targetMergeVertices(sm);
     if (sm.meshes.length) check(sm.meshes[0]);
     else assert.equal(m.faces.length, 0);
+  }
+  {
+    // Never with multiselect, by a tapped pair or by several selected vertices.
+    const { getToolRequirementNotice } = await server.ssrLoadModule('/src/lib/toolRequirements.js');
+    const { m } = makeQuad();
+    const before = JSON.stringify([m.vertices, m.faces]);
+    const sm = managerFor(m, 'vertex', [0, 1]);
+    sm.selectionMode = 'vertex';
+    sm.multiSelect = true;
+    sm.targetMergePair = { meshId: m.id, sourceId: m.vertices[0].id, targetId: m.vertices[1].id };
+    assert.match(getToolRequirementNotice(sm, 'target_merge'), /multiselect/);
+    targetMergeVertices(sm);
+    assert.equal(JSON.stringify([m.vertices, m.faces]), before, 'Target merge does nothing with multiselect on');
+    sm.multiSelect = false;
+    assert.match(getToolRequirementNotice(sm, 'target_merge'), /multiselect/, 'Several selected vertices count as multiselect');
+    targetMergeVertices(sm);
+    assert.equal(JSON.stringify([m.vertices, m.faces]), before, 'Target merge does nothing with several vertices selected');
   }
   {
     // A cut or inserted midpoint can leave two faces sharing a border chain.
