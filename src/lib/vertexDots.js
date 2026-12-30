@@ -7,7 +7,12 @@ import * as THREE from 'three';
 export function makeVertexDots(centers, color) {
   const count = centers.length / 3;
   const geometry = new THREE.SphereGeometry(1, 10, 10);
-  const material = new THREE.MeshBasicMaterial({ color, depthTest: false, toneMapped: false });
+  // Drawn with the see-through surfaces (transparent pass), after them. As a
+  // solid material the dots were drawn first, and every see-through surface
+  // drawn later covered them: a reference image hid them completely, and with
+  // Transparent on nothing was left in front of it, so no selected vertex
+  // showed at all.
+  const material = new THREE.MeshBasicMaterial({ color, depthTest: false, depthWrite: false, transparent: true, toneMapped: false });
   const dots = new THREE.InstancedMesh(geometry, material, count);
   dots.renderOrder = 999;
   // Each dot is sized every frame, so the bounds of the whole set change all
