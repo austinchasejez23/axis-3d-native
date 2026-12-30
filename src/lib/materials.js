@@ -36,10 +36,13 @@ outgoingLight *= axisPlaneShade * (1.0 - axisCavity * 0.22);
 // clearcoat) → per-object Clear Coat → global shine → matte Lambert. Lambert
 // (matte) ignores the environment map, so brightening the env only affects PBR.
 
+// A reference image's own opacity (its Opacity slider), never fully gone.
+export const referenceOpacity = (mesh) => Math.max(0.05, Math.min(1, mesh?.opacity ?? 1));
+
 export function createMaterial(mesh, viewportMode = {}) {
   if (mesh.referenceUrl) return objectShadowMaterial(new THREE.MeshLambertMaterial({
     color: 0xffffff, map: mesh.mapTexture || null, side: THREE.DoubleSide,
-    transparent: true, alphaTest: 0.01,
+    transparent: true, alphaTest: 0.01, opacity: referenceOpacity(mesh),
   }));
   let mat;
   if (viewportMode.clay) {

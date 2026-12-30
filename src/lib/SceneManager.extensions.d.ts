@@ -178,6 +178,8 @@ declare module './SceneManager.js' {
     /** Implemented by sceneMouse.js */
     _updateMouseScale(e: any): any;
     /** Implemented by sceneReference.js */
+    setReferenceOpacity(meshId: number, opacity: number): boolean;
+    /** Implemented by sceneReference.js */
     addReferenceImage(url: any): any;
     /** Implemented by sceneAddVertex.js */
     addVertexAt(clientX: number, clientY: number): any;
@@ -220,6 +222,28 @@ declare module './SceneManager.js' {
     sculptTouchPoint(x: number, y: number, onlyMeshId?: number | string | null): { meshId: any; point: import('three').Vector3 } | null;
     /** Implemented by sceneAddVertex.js */
     cancelAddVertex(): any;
+    /** Implemented by scenePointFace.js */
+    emitPointFaceState(): void;
+    /** Implemented by scenePointFace.js */
+    enterPointFaceMode(): void;
+    /** Implemented by scenePointFace.js */
+    rebuildPointFaceMarks(): void;
+    /** Implemented by scenePointFace.js */
+    setPointFacePicking(picking: boolean): void;
+    /** Implemented by scenePointFace.js */
+    setPointFaceBaseAt(clientX: number, clientY: number): boolean;
+    /** Implemented by scenePointFace.js */
+    pointFaceScreen(world: import('three').Vector3): { x: number; y: number };
+    /** Implemented by scenePointFace.js */
+    pointFaceTap(clientX: number, clientY: number): void;
+    /** Implemented by scenePointFace.js */
+    deleteLastPointFacePoint(): void;
+    /** Implemented by scenePointFace.js */
+    createPointFace(): boolean;
+    /** Implemented by scenePointFace.js */
+    confirmPointFaces(): void;
+    /** Implemented by scenePointFace.js */
+    exitPointFaceMode(): void;
     /** Implemented by sceneRadialArray.js */
     cancelRadialArray(): any;
     /** Implemented by sceneUndo.js */

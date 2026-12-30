@@ -438,6 +438,23 @@ export function CutLoopIcon(props) {
 
 /* ── Vertex mode ─────────────────────────────────────────────── */
 
+// Draw face for vertices: an outline of tapped points, the pen on the first
+// point to close it into a face.
+export function DrawFaceVerticesIcon(props) {
+  const hl = useHl();
+  return (
+    <Svg {...props}>
+      <path d="M10 9.5 L17 13.5 L10 17.5 L3 13.5" />
+      <path d="M3 13.5 L10 9.5" strokeDasharray="1.2 1.8" />
+      <circle cx="17" cy="13.5" r="1.5" fill="currentColor" strokeWidth="0" />
+      <circle cx="10" cy="17.5" r="1.5" fill="currentColor" strokeWidth="0" />
+      <circle cx="3" cy="13.5" r="1.5" fill="currentColor" strokeWidth="0" />
+      <path d="M21 3 L11.4 8.6" />
+      <circle cx="10" cy="9.5" r="1.6" fill={hl} strokeWidth="0" />
+    </Svg>
+  );
+}
+
 export function CreateFaceVerticesIcon(props) {
   const hl = useHl();
   return (

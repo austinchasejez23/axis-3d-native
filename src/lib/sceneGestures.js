@@ -286,6 +286,14 @@ export function applySceneGestures(SceneManager) {
       return;
     }
 
+    // Vertex Draw face: a tap places a point (or sets the base); a drag orbits.
+    if (this.pointFaceMode && this.pointers.size === 1) {
+      clearTimeout(this.pressHoldTimer);
+      this.gesture = 'point_face_pending';
+      this.dragStartScreen = { x: e.clientX, y: e.clientY };
+      return;
+    }
+
     if (this.paintTool && this.paintTool.tool !== 'fill' && !this.multiSelect && this.pointers.size === 1) {
       clearTimeout(this.pressHoldTimer);
       // Paint only starts on the object itself; a finger on empty space runs
@@ -630,6 +638,11 @@ export function applySceneGestures(SceneManager) {
     }
 
     if (this.gesture === 'add_vertex_pending' && this.pointers.size === 1) {
+      if (this.movedSignificantly) this.queueCameraMove('orbit', dx, dy);
+      return;
+    }
+
+    if (this.gesture === 'point_face_pending' && this.pointers.size === 1) {
       if (this.movedSignificantly) this.queueCameraMove('orbit', dx, dy);
       return;
     }
@@ -1092,6 +1105,13 @@ export function applySceneGestures(SceneManager) {
 
     if (this.gesture === 'add_vertex_pending') {
       if (!this.movedSignificantly) this.handleAddVertexTap(e.clientX, e.clientY);
+      this.gesture = null;
+      this.gestureData = null;
+      return;
+    }
+
+    if (this.gesture === 'point_face_pending') {
+      if (!this.movedSignificantly) this.pointFaceTap(e.clientX, e.clientY);
       this.gesture = null;
       this.gestureData = null;
       return;

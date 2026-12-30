@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { capturePaintPatches, applyPaintPatches } from './paintLayer';
+import { referenceOpacity } from './materials';
 
 // Two saved steps hold different selections.
 function differentSelection(a, b) {
@@ -246,6 +247,8 @@ export function applySceneUndo(SceneManager) {
         // A paint layer that appeared or vanished needs the material's shader
         // to follow (only the geometry is refreshed above).
         if ((obj.material.userData.axisPaintTexture || null) !== (mesh.paintLayer?.texture || null)) this.updateObjectMaterial(mesh.id);
+        // A reference image's opacity is set straight on its material.
+        if (mesh.referenceUrl) obj.mesh.material.opacity = referenceOpacity(mesh);
       }
     }
     // Brush / spray pixels this snapshot expects back on its paint layers.
@@ -295,6 +298,7 @@ export function applySceneUndo(SceneManager) {
         obj.mesh.visible = mesh.visible;
       } else this.rebuildThreeMesh(meshId);
       if ((obj.material.userData.axisPaintTexture || null) !== (mesh.paintLayer?.texture || null)) this.updateObjectMaterial(meshId);
+      if (mesh.referenceUrl) obj.mesh.material.opacity = referenceOpacity(mesh);
       this._undoMeshCopies?.set(meshId, saved);
     }
     this.selection = snapshot.selection;

@@ -34,7 +34,7 @@ const files = [
   'sceneReflections', 'sceneConvert', 'sceneSelection', 'sceneLights',
   'sceneMouse', 'sceneGestures', 'sceneCut', 'sceneMeasure',
   'sceneAddVertex', 'sceneReference', 'sceneDrawFace', 'focusRenderBoost',
-  'sceneOrientation',
+  'sceneOrientation', 'scenePointFace',
 ];
 const installed = new Set();
 for (const moduleName of files) {

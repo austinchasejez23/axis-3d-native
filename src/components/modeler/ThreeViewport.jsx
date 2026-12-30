@@ -20,6 +20,7 @@ import { collectGlDiagnostics } from '@/lib/glDiagnostics';
  * @property {(payload: any) => void} [onSelectionModeChange]
  * @property {(payload: any) => void} [onCutChange]
  * @property {(payload: any) => void} [onAddVertexChange]
+ * @property {(payload: any) => void} [onPointFaceChange]
  * @property {(payload: any) => void} [onGraphicsError]
  * @property {(payload: any) => void} [onPrecisionPoint]
  * @property {(payload: any) => void} [onLightsChange]
@@ -30,7 +31,7 @@ import { collectGlDiagnostics } from '@/lib/glDiagnostics';
  */
 
 /** @type {import('react').ForwardRefRenderFunction<SceneManager, ThreeViewportProps>} */
-const RenderThreeViewport = ({ onStatsChange, onTriangleCountChange, onHudChange, onMarqueeChange, onSelectionChange, onBeforeSelectionTap, onSelectionTap, onMultiSelectChange, onDrawChange, onLockChange, onSelectionModeChange, onCutChange, onAddVertexChange, onEmptyTap, onGraphicsError, onPrecisionPoint, onLightsChange, onTriangleLimit, onReady }, ref) => {
+const RenderThreeViewport = ({ onStatsChange, onTriangleCountChange, onHudChange, onMarqueeChange, onSelectionChange, onBeforeSelectionTap, onSelectionTap, onMultiSelectChange, onDrawChange, onLockChange, onSelectionModeChange, onCutChange, onAddVertexChange, onPointFaceChange, onEmptyTap, onGraphicsError, onPrecisionPoint, onLightsChange, onTriangleLimit, onReady }, ref) => {
   const containerRef = useRef();
   /** @type {import('react').MutableRefObject<SceneManager | null>} */
   const managerRef = useRef(null);
@@ -40,7 +41,7 @@ const RenderThreeViewport = ({ onStatsChange, onTriangleCountChange, onHudChange
   const cbRef = useRef({});
   const [diagnostics, setDiagnostics] = useState(null);
   const [rendererGeneration, setRendererGeneration] = useState(0);
-  cbRef.current = { onStatsChange, onTriangleCountChange, onHudChange, onMarqueeChange, onSelectionChange, onBeforeSelectionTap, onSelectionTap, onMultiSelectChange, onDrawChange, onLockChange, onSelectionModeChange, onCutChange, onAddVertexChange, onEmptyTap, onGraphicsError, onPrecisionPoint, onLightsChange, onTriangleLimit, onReady };
+  cbRef.current = { onStatsChange, onTriangleCountChange, onHudChange, onMarqueeChange, onSelectionChange, onBeforeSelectionTap, onSelectionTap, onMultiSelectChange, onDrawChange, onLockChange, onSelectionModeChange, onCutChange, onAddVertexChange, onPointFaceChange, onEmptyTap, onGraphicsError, onPrecisionPoint, onLightsChange, onTriangleLimit, onReady };
 
   useEffect(() => {
     let manager;
@@ -59,6 +60,7 @@ const RenderThreeViewport = ({ onStatsChange, onTriangleCountChange, onHudChange
         onSelectionModeChange: (m) => cbRef.current.onSelectionModeChange?.(m),
         onCutChange: (v) => cbRef.current.onCutChange?.(v),
         onAddVertexChange: (v) => cbRef.current.onAddVertexChange?.(v),
+        onPointFaceChange: (v) => cbRef.current.onPointFaceChange?.(v),
         onEmptyTap: () => cbRef.current.onEmptyTap?.(),
         onGraphicsError: (v) => cbRef.current.onGraphicsError?.(v),
         onPrecisionPoint: (v) => cbRef.current.onPrecisionPoint?.(v),

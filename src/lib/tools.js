@@ -6,7 +6,7 @@ import {
   CreateFaceBorderIcon, SplitIcon, DrawCutIcon, BevelIcon, EdgeBridgeIcon, FaceBridgeIcon,
   SelectRingIcon, SelectLoopIcon, CutLoopIcon,
   CreateFaceVerticesIcon, AddVertexIcon, ConnectIcon, TargetMergeIcon, MergeIcon,
-  VertexBevelIcon, DissolveIcon,
+  VertexBevelIcon, DissolveIcon, DrawFaceVerticesIcon,
 } from '@/lib/toolIcons';
 
 export const TOOLS = {
@@ -60,6 +60,7 @@ export const TOOLS = {
     pages: [[
       { id: 'create_face', label: 'Create face', icon: CreateFaceVerticesIcon },
       { id: 'add_vertex', label: 'Add vertex', icon: AddVertexIcon },
+      { id: 'point_face', label: 'Draw face', icon: DrawFaceVerticesIcon },
       { id: 'connect', label: 'Connect', icon: ConnectIcon },
       { id: 'target_merge', label: 'Target merge', icon: TargetMergeIcon },
       { id: 'merge', label: 'Merge', icon: MergeIcon },
