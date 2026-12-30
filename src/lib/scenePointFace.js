@@ -206,12 +206,12 @@ export default function applyScenePointFace(SceneManager) {
     if (!mode || !mode.base || mode.points.length < 3) return false;
     const flat = flatten(mode.points, mode.base.normal);
     const span = Math.max(...flat.map((p) => p.distanceTo(flat[0])));
-    if (Math.abs(signedArea(flat)) <= span * span * 1e-6) {
-      notifyUnavailable('These points are in a line, so they can\'t make a face');
-      return false;
-    }
     if (outlineCrossesItself(flat)) {
       notifyUnavailable('The outline crosses itself, so it can\'t make a face');
+      return false;
+    }
+    if (Math.abs(signedArea(flat)) <= span * span * 1e-6) {
+      notifyUnavailable('These points are in a line, so they can\'t make a face');
       return false;
     }
     const mesh = buildPointFaceMesh(mode.points, mode.base.normal);
