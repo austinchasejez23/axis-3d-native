@@ -43,6 +43,7 @@ import { intersectSelection, subtractSelection, unionSelection } from './boolean
 import { snapAngleDelta, uniformScaleSnapFactor, axisScaleSnapFactor } from './snapping';
 import { buildViewportGrid, disposeViewportGrid, updateViewportGridFade, updateViewportGridResolution } from './viewportGrid';
 import applySceneDrawFace from '@/lib/sceneDrawFace';
+import applyScenePointFace from '@/lib/scenePointFace';
 import updateDrawFaceGrid from '@/lib/drawFaceGrid';
 import { restoreNavigationResolution, updateRenderBoostTriangleLoad, resetRenderBoostAuto } from './renderBoost';
 import { queueCameraMotion, releaseCameraMotion, stopCameraMotion, updateCameraMotion, tweenCameraTo } from '@/lib/cameraMotion';
@@ -216,6 +217,8 @@ export class SceneManager {
     this.drawMode = null;
     this.cutMode = null;
     this.addVertexMode = null;
+    this.pointFaceMode = null;
+    this.pointFaceGroup = null;
     this.drawScreenPts = [];
     this.drawWorldPts = [];
     this.extrudeDrag = null;
@@ -2247,7 +2250,7 @@ export class SceneManager {
     // activation. An edge selected for an earlier operation must not remain
     // highlighted when one of them starts. Preserve selections for tools
     // that actually consume preselected edges (bevel, bridge, extrude, etc.).
-    const canvasTargetTools = new Set(['cut_loop', 'draw_cut', 'draw_face', 'add_vertex']);
+    const canvasTargetTools = new Set(['cut_loop', 'draw_cut', 'draw_face', 'point_face', 'add_vertex']);
     if (canvasTargetTools.has(toolId) && this.selection?.type === 'edge' && this.selection.indices?.length) {
       this.clearSelection();
     }
@@ -2263,6 +2266,7 @@ export class SceneManager {
     if (this.extrudeDrag && toolId !== 'extrude') this.commitExtrudeDrag();
     if (toolId !== 'draw_face' && toolId !== 'draw_cut' && this.drawMode) this.exitDrawMode();
     if (toolId !== 'cut_loop' && toolId !== 'draw_cut' && this.cutMode) this.exitCutMode();
+    if (toolId !== 'point_face' && this.pointFaceMode) this.exitPointFaceMode();
     switch (toolId) {
       case 'delete': this.deleteSelection(); break;
       case 'clone':
@@ -2299,6 +2303,7 @@ export class SceneManager {
       case 'cut_loop': this.enterCutMode('loop'); break;
       case 'draw_cut': this.enterCutMode('draw'); break;
       case 'draw_face': this.enterDrawMode('face'); break;
+      case 'point_face': this.enterPointFaceMode(); break;
       default: break;
     }
   }
@@ -3106,6 +3111,7 @@ export class SceneManager {
       syncObjectHighlightTransforms(this);
       this._fitOrthoDepth();
       sizeVertexDots(this.highlightGroup, this.camera);
+      if (this.pointFaceGroup) sizeVertexDots(this.pointFaceGroup, this.camera);
       updateShadowMapNeeds(this);
       uploadPaintStrokes(this);
       this.renderer.render(this.scene, this.camera);
@@ -3354,4 +3360,5 @@ applySceneMeasure(SceneManager);
 applySceneAddVertex(SceneManager);
 applySceneReference(SceneManager);
 applySceneDrawFace(SceneManager);
+applyScenePointFace(SceneManager);
 applySceneOrientation(SceneManager);

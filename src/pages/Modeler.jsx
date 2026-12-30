@@ -32,6 +32,8 @@ import PrecisionPanel from '@/components/modeler/PrecisionPanel';
 import MeasurementOverlay from '@/components/modeler/MeasurementOverlay';
 import CutPanel from '@/components/modeler/CutPanel';
 import AddVertexPanel from '@/components/modeler/AddVertexPanel';
+import PointFacePanel from '@/components/modeler/PointFacePanel';
+import ReferenceOpacitySlider from '@/components/modeler/ReferenceOpacitySlider';
 import AngleOverlay from '@/components/modeler/AngleOverlay';
 import MeasureOverlay from '@/components/modeler/MeasureOverlay';
 import TransformDrawer from '@/components/modeler/TransformDrawer';
@@ -74,7 +76,7 @@ import { installButtonTaps } from '@/lib/buttonTaps';
 // Boolean tools that open their own panel.
 const BOOLEAN_OPERATION_IDS = new Set(['subtract', 'union', 'intersect']);
 // Tools that start working on the canvas instead of changing geometry at once.
-const INTERACTIVE_TOOL_IDS = new Set(['extrude', 'cut_loop', 'draw_cut', 'draw_face', 'add_vertex']);
+const INTERACTIVE_TOOL_IDS = new Set(['extrude', 'cut_loop', 'draw_cut', 'draw_face', 'point_face', 'add_vertex']);
 
 // The parts of the screen that show the transform readout's values read them
 // from the HUD store, so a transform updating them every frame re-renders
@@ -234,6 +236,7 @@ export default function Modeler() {
   const [addingReference, setAddingReference] = useState(false);
   const [cut, setCut] = useState(null);
   const [addVertex, setAddVertex] = useState(null);
+  const [pointFace, setPointFace] = useState(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [graphicsError, setGraphicsError] = useState(null);
@@ -534,6 +537,14 @@ export default function Modeler() {
     return true;
   }, []);
 
+  // Vertex Draw face: closing it any way but the check mark drops its points
+  // and preview faces.
+  const cancelOpenPointFace = useCallback(() => {
+    if (!managerRef.current?.pointFaceMode) return false;
+    managerRef.current.exitPointFaceMode();
+    return true;
+  }, []);
+
   // Tapping empty canvas acts like a back button: it closes the innermost open
   // thing (menu, guide, drawer, library, an open Surface sub-panel/picker, the
   // picked paint tool) and only once nothing is left does it close Surface
@@ -542,6 +553,7 @@ export default function Modeler() {
   // consumed the tap so the current selection is kept instead of being cleared.
   const handleCanvasBack = useCallback((fromCanvas = false) => {
     if (cancelOpenAddVertex()) return true;
+    if (cancelOpenPointFace()) return true;
     if (selectionPattern) { setSelectionPattern(null); return true; }
     if (cancelOpenBevel()) return true;
     if (cancelOpenRadialArray()) return true;
@@ -560,7 +572,7 @@ export default function Modeler() {
     if (orientationOpen) { setOrientationOpen(false); return true; }
     if (sculptOpen) { if (!fromCanvas) closeSculpt(); return true; }
     return false;
-  }, [cancelOpenAddVertex, selectionPattern, cancelOpenBevel, cancelOpenRadialArray, cancelOpenLinearArray, cancelOpenSnapPanel, cancelOpenFreeTransformPanel, menuOpen, guideOpen, transformDrawerOpen, libraryOpen, lightingOpen, orientationOpen, sculptOpen, closeSculpt]);
+  }, [cancelOpenAddVertex, cancelOpenPointFace, selectionPattern, cancelOpenBevel, cancelOpenRadialArray, cancelOpenLinearArray, cancelOpenSnapPanel, cancelOpenFreeTransformPanel, menuOpen, guideOpen, transformDrawerOpen, libraryOpen, lightingOpen, orientationOpen, sculptOpen, closeSculpt]);
 
   // Device back button closes ONE layer at a time: menu sub-panels first (via
   // the drawer's own back handler), then open tool bars, then the same chain a
@@ -578,7 +590,7 @@ export default function Modeler() {
   }, [menuOpen, helpOpen, segmentsOpen, toolsOpen, modeToolsOpen, booleanPanel, closeOpenBoolean, cancelOpenBoolean, handleCanvasBack]);
 
   const anyPanelOpen = menuOpen || libraryOpen || materialsOpen || sculptOpen || transformDrawerOpen || guideOpen || lightingOpen || helpOpen
-    || toolsOpen || modeToolsOpen || segmentsOpen || radialArrayOpen || linearArrayOpen || snapPanelOpen || freeTransformPanelOpen || orientationOpen || !!selectionPattern || !!addVertex || !!booleanPanel;
+    || toolsOpen || modeToolsOpen || segmentsOpen || radialArrayOpen || linearArrayOpen || snapPanelOpen || freeTransformPanelOpen || orientationOpen || !!selectionPattern || !!addVertex || !!pointFace || !!booleanPanel;
   useBackDismiss(anyPanelOpen, handleBackStep);
 
   const handleRedo = useCallback(() => {
@@ -624,6 +636,7 @@ export default function Modeler() {
     if (keep !== 'draw_face' && mgr?.drawMode) mgr.exitDrawMode();
     if (keep !== 'cut_loop' && keep !== 'draw_cut' && mgr?.cutMode) mgr.exitCutMode();
     if (keep !== 'add_vertex') cancelOpenAddVertex();
+    if (keep !== 'point_face') cancelOpenPointFace();
     if (keep !== 'select_loop' && keep !== 'select_ring') setSelectionPattern(null);
     if (keep !== 'bevel') cancelOpenBevel();
     if (keep !== 'radial_array') cancelOpenRadialArray();
@@ -631,7 +644,7 @@ export default function Modeler() {
     if (!BOOLEAN_OPERATION_IDS.has(keep)) closeOpenBoolean();
     if (keep !== 'measure') stopMeasure();
     if (keep !== 'protractor') stopAngle();
-  }, [cancelOpenAddVertex, cancelOpenBevel, cancelOpenRadialArray, cancelOpenLinearArray, closeOpenBoolean, stopMeasure, stopAngle, closeMaterials, closeSculpt]);
+  }, [cancelOpenAddVertex, cancelOpenPointFace, cancelOpenBevel, cancelOpenRadialArray, cancelOpenLinearArray, closeOpenBoolean, stopMeasure, stopAngle, closeMaterials, closeSculpt]);
 
   // Measure and Protractor are used with the general tools panel open; closing
   // that panel, by any route, turns them off, so no tool stays active outside
@@ -646,14 +659,14 @@ export default function Modeler() {
   // that was never applied (Bevel, Radial or Linear array, Add vertex) is cancelled,
   // which takes that edit back; otherwise the last step is undone.
   const handleUndo = useCallback(() => {
-    const cancelled = cancelOpenAddVertex() || cancelOpenBevel() || cancelOpenRadialArray() || cancelOpenLinearArray();
+    const cancelled = cancelOpenAddVertex() || cancelOpenPointFace() || cancelOpenBevel() || cancelOpenRadialArray() || cancelOpenLinearArray();
     if (transformDrawerOpen) transformApplyRef.current?.();
     dismissActiveTool();
     setHelpOpen(false);
     setModeToolsOpen(false);
     setToolsOpen(false);
     if (!cancelled && managerRef.current && !managerRef.current.undo()) notifyUnavailable('Nothing left to undo');
-  }, [cancelOpenAddVertex, cancelOpenBevel, cancelOpenRadialArray, cancelOpenLinearArray, dismissActiveTool, transformDrawerOpen]);
+  }, [cancelOpenAddVertex, cancelOpenPointFace, cancelOpenBevel, cancelOpenRadialArray, cancelOpenLinearArray, dismissActiveTool, transformDrawerOpen]);
   undoActionRef.current = handleUndo;
 
   // Radial and Linear array work on one selected object: once nothing is
@@ -1302,6 +1315,7 @@ export default function Modeler() {
         onSelectionModeChange={setSelectionMode}
         onCutChange={setCut}
         onAddVertexChange={setAddVertex}
+        onPointFaceChange={setPointFace}
         onLightsChange={setLightingState}
         onEmptyTap={() => {
           if (patternClosedByTouchRef.current) { patternClosedByTouchRef.current = false; return true; }
@@ -1334,6 +1348,8 @@ export default function Modeler() {
       <MeasurementOverlay managerRef={managerRef} unit={unit} option={measurementOption} enabled={measurementsOn} />
       <AngleOverlay managerRef={managerRef} enabled={angleMode} />
       <MeasureOverlay managerRef={managerRef} unit={unit} enabled={measureMode} />
+
+      <ReferenceOpacitySlider managerRef={managerRef} selectedMeshId={selectedMeshId} selectionMode={selectionMode} />
 
       <TopBar
         clayViewport={clayViewport}
@@ -1388,7 +1404,7 @@ export default function Modeler() {
       {/* Labels and prompts stack in this same column under the HUD, so they can never overlap it or each other. */}
       <div ref={promptsRef} className="w-full flex flex-col items-center gap-1" style={{ visibility: promptsCovered ? 'hidden' : undefined }}>
       <MultiSelectLabel active={multiSelect} />
-      <ToolAnnouncement suppressed={multiSelect} toolActive={!!(draw?.active || cut || addVertex || selectionPattern || bevelOpen || booleanPanel || radialArrayOpen || linearArrayOpen || measureMode || angleMode || materialsOpen || sculptOpen || transformDrawerOpen)} />
+      <ToolAnnouncement suppressed={multiSelect} toolActive={!!(draw?.active || cut || addVertex || pointFace || selectionPattern || bevelOpen || booleanPanel || radialArrayOpen || linearArrayOpen || measureMode || angleMode || materialsOpen || sculptOpen || transformDrawerOpen)} />
       <PaintToolFlash suppressed={multiSelect} />
       {toolPrompt && (
         <div
@@ -1786,6 +1802,15 @@ export default function Modeler() {
         onCancel={() => managerRef.current?.cancelAddVertex()}
         onDeleteLast={() => managerRef.current?.deleteLastAddVertex()}
         onCenterSnap={(enabled) => managerRef.current?.setAddVertexCenterSnap(enabled)}
+      />
+
+      <PointFacePanel
+        state={pointFace}
+        onConfirm={() => managerRef.current?.confirmPointFaces()}
+        onCancel={() => managerRef.current?.exitPointFaceMode()}
+        onSetBase={(picking) => managerRef.current?.setPointFacePicking(picking)}
+        onDeleteLast={() => managerRef.current?.deleteLastPointFacePoint()}
+        onCreateFace={() => managerRef.current?.createPointFace()}
       />
 
       {guideOpen && <GuideSheet onClose={() => setGuideOpen(false)} />}

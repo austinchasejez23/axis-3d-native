@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { EditableMesh } from './EditableMesh';
+import { referenceOpacity } from './materials';
 
 // Reference images are ordinary, editable scene planes; only their image URL is special.
 export function applySceneReference(SceneManager) {
@@ -25,6 +26,18 @@ export function applySceneReference(SceneManager) {
     this.setSelection({ meshId: mesh.id, type: 'object', indices: [] });
     this.updateStats();
     return mesh;
+  };
+
+  // The Opacity slider of a selected reference image (0.05–1). Only reference
+  // images have it; the material is updated in place, no rebuild.
+  SceneManager.prototype.setReferenceOpacity = function (meshId, opacity) {
+    const mesh = this.getMesh(meshId);
+    if (!mesh?.referenceUrl) return false;
+    mesh.opacity = referenceOpacity({ opacity });
+    const material = this.threeObjects.get(meshId)?.mesh.material;
+    if (material) material.opacity = mesh.opacity;
+    this.editVersion = (this.editVersion || 0) + 1;
+    return true;
   };
 }
 

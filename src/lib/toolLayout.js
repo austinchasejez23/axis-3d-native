@@ -121,7 +121,7 @@ export const DEFAULT_LAYOUTS = {
   ],
   vertex: [
     ...stack(),
-    ['bevel', null, null, null, 'merge', 'dissolve'],
+    ['bevel', 'point_face', null, null, 'merge', 'dissolve'],
     ['create_face', VOID, 'connect', 'target_merge', 'add_vertex', 'delete'],
   ],
 };
@@ -317,6 +317,9 @@ export function loadToolLayout(mode) {
       && sameIds(storedHidden.filter((id) => allIds(rows).includes(id)), earlier.hidden))) {
       return { rows: DEFAULT_LAYOUTS[mode], hidden: [...(DEFAULT_HIDDEN[mode] || [])] };
     }
+    // The vertex Draw face joins saved vertex grids (after the earlier-default
+    // check above, so an untouched earlier default still upgrades).
+    if (mode === 'vertex') placeMissing(rows, mode, 'point_face');
     clearModeButtonSpot(rows, mode);
     if (matchesDefault(rows, mode)) {
       const hidden = storedHidden.filter((id) => allIds(rows).includes(id));

@@ -57,6 +57,10 @@ export function applySceneMouse(SceneManager) {
       this.mouse = { button: 0, startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY, moved: false, mode: 'add_vertex' };
       return;
     }
+    if (this.pointFaceMode && e.button === 0) {
+      this.mouse = { button: 0, startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY, moved: false, mode: 'point_face' };
+      return;
+    }
     // Brush / spray: a left press paints immediately and keeps painting on drag.
     if (this.paintTool && this.paintTool.tool !== 'fill' && e.button === 0) {
       // Paint only starts on the object; empty space orbits the camera.
@@ -135,7 +139,7 @@ export function applySceneMouse(SceneManager) {
     const dy = e.clientY - m.lastY;
     if (Math.hypot(e.clientX - m.startX, e.clientY - m.startY) > 4) m.moved = true;
 
-    if (m.mode === 'add_vertex') {
+    if (m.mode === 'add_vertex' || m.mode === 'point_face') {
       if (m.moved) this.queueCameraMove('orbit', dx, dy);
       m.lastX = e.clientX;
       m.lastY = e.clientY;
@@ -275,6 +279,12 @@ export function applySceneMouse(SceneManager) {
     if (m.moved && (m.mode === 'orbit' || m.mode === 'pan')) this.releaseCameraMotion();
     if (m.mode === 'add_vertex') {
       if (!m.moved) this.handleAddVertexTap(e.clientX, e.clientY);
+      this.activeAction = 'idle';
+      this.updateHud();
+      return;
+    }
+    if (m.mode === 'point_face') {
+      if (!m.moved) this.pointFaceTap(e.clientX, e.clientY);
       this.activeAction = 'idle';
       this.updateHud();
       return;
