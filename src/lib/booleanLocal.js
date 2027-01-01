@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { newVid } from './meshTopology';
 import { compactContactFaces, stableFanStart, closedTopologyProblem } from './booleanTopology';
 import { connectBooleanSpokes, snapCollinearSpokesToRim } from './booleanSpokeConnections';
+import { isSimplePolygon } from './meshTopologyInvariants';
 
 // Boolean restricted to the faces that touch the other object.
 //
@@ -1152,6 +1153,10 @@ export function localBoolean(manager, work, operand, operation) {
     }) && !closedTopologyProblem({ vertices: [...new Set(trial.flat())].map((id) => ({ id })), faces: trial });
     if (trialOk) {
       for (let fi = 0; fi < keepFaces.length; fi++) keepFaces[fi] = trial[fi];
+      // Spokes and other kept connections follow the welded points.
+      const welded = [...bridgeEdges].map((key) => key.split(',').map(Number).map(remap)).filter(([p, q]) => p !== q);
+      bridgeEdges.clear();
+      for (const [p, q] of welded) bridgeEdges.add(edgeKeyOf(p, q));
       const nextFaces = [], nextColors = [], nextChanged = new Set();
       keepFaces.forEach((f, fi) => {
         if (keepChanged.has(fi)) nextChanged.add(nextFaces.length);
@@ -1202,10 +1207,89 @@ export function localBoolean(manager, work, operand, operation) {
         if (onLine) drop.add(id);
       }
       if (!drop.size) break;
+      // A kept connection (ring spoke, grid line) that ran through a dropped
+      // point carries on as the one straight edge that replaces it.
+      for (const f of keepFaces) {
+        if (!f.some((id) => drop.has(id)) || f.filter((id) => !drop.has(id)).length < 3) continue;
+        for (let i = 0; i < f.length; i++) {
+          if (drop.has(f[i])) continue;
+          const chain = [f[i]];
+          let j = (i + 1) % f.length;
+          while (drop.has(f[j])) { chain.push(f[j]); j = (j + 1) % f.length; }
+          chain.push(f[j]);
+          if (chain.length > 2 && chain.some((id, k) => k < chain.length - 1 && bridgeEdges.has(edgeKeyOf(id, chain[k + 1])))) {
+            bridgeEdges.add(edgeKeyOf(f[i], f[j]));
+          }
+        }
+      }
       for (let fi = 0; fi < keepFaces.length; fi++) {
         const trimmed = keepFaces[fi].filter((id) => !drop.has(id));
         if (trimmed.length >= 3 && trimmed.length !== keepFaces[fi].length) keepFaces[fi] = trimmed;
       }
+    }
+  }
+
+  // Pieces of one flat face that the cut split apart are joined back into one
+  // face wherever that gives a plain outline (no hole, nothing touching
+  // itself), so no seam is left between them. A line the surface had before
+  // (a grid line or an old hidden diagonal), a ring spoke and a grid-line
+  // connection are never removed this way. Seams that have to stay (around a
+  // hole) are hidden below.
+  {
+    const shim = { getVertex: (id) => world.get(id) };
+    const flatNormal = (f) => newellNormal(f.map((id) => world.get(id)));
+    for (let pass = 0; pass < 64; pass++) {
+      const uses = new Map();
+      keepFaces.forEach((f, fi) => {
+        if (!keepChanged.has(fi)) return;
+        for (let i = 0; i < f.length; i++) {
+          const key = edgeKeyOf(f[i], f[(i + 1) % f.length]);
+          if (!uses.has(key)) uses.set(key, []);
+          uses.get(key).push(fi);
+        }
+      });
+      const touched = new Set(), gone = new Set();
+      for (const [key, pair] of uses) {
+        if (pair.length !== 2) continue;
+        const [fa, fb] = pair;
+        if (fa === fb || touched.has(fa) || touched.has(fb)) continue;
+        if (bridgeEdges.has(key) || keepColors[fa] !== keepColors[fb]) continue;
+        const [x, y] = key.split(',').map(Number);
+        if (edgeInfo.get(key) || (parentOf.has(key) && edgeInfo.get(parentOf.get(key))) || alongOldLine(world.get(x), world.get(y))) continue;
+        const A = keepFaces[fa], B = keepFaces[fb];
+        const na = flatNormal(A), nb = flatNormal(B);
+        if (!na || !nb || na.dot(nb) < 0.99995) continue;
+        // Exactly one shared edge: sharing two would leave a hole or a pinch.
+        const edgesOfB = new Set(B.map((id, i) => edgeKeyOf(id, B[(i + 1) % B.length])));
+        if (A.filter((id, i) => edgesOfB.has(edgeKeyOf(id, A[(i + 1) % A.length]))).length !== 1) continue;
+        // A runs u to v along the seam and B must run v to u (same winding).
+        const ia = A.findIndex((id, i) => edgeKeyOf(id, A[(i + 1) % A.length]) === key);
+        const u = A[ia], v = A[(ia + 1) % A.length];
+        const ib = B.indexOf(v);
+        if (ib < 0 || B[(ib + 1) % B.length] !== u) continue;
+        const fromV = [...A.slice(ia + 1), ...A.slice(0, ia + 1)];
+        const fromU = [...B.slice((ib + 1) % B.length), ...B.slice(0, (ib + 1) % B.length)];
+        const joined = [...fromV, ...fromU.slice(1, -1)];
+        if (joined.length > 256 || new Set(joined).size !== joined.length) continue;
+        const n = flatNormal(joined);
+        if (!n || n.dot(na) < 0.99995 || !isSimplePolygon(shim, joined, n)) continue;
+        keepFaces[fa] = joined;
+        gone.add(fb);
+        touched.add(fa);
+        touched.add(fb);
+      }
+      if (!gone.size) break;
+      const nextFaces = [], nextColors = [], nextChanged = new Set();
+      keepFaces.forEach((f, fi) => {
+        if (gone.has(fi)) return;
+        if (keepChanged.has(fi)) nextChanged.add(nextFaces.length);
+        nextFaces.push(f);
+        nextColors.push(keepColors[fi]);
+      });
+      keepFaces.splice(0, keepFaces.length, ...nextFaces);
+      keepColors.splice(0, keepColors.length, ...nextColors);
+      keepChanged.clear();
+      for (const fi of nextChanged) keepChanged.add(fi);
     }
   }
 
@@ -1238,6 +1322,16 @@ export function localBoolean(manager, work, operand, operation) {
     // an adjacent triangle to a polygon. Better: merge that pair above.
     else if (info?.hidden) hide = true;
     else if (bridgeEdges.has(key)) hide = false;
+    // A brand-new seam between two flat faces in one plane (same colour) is
+    // only where the cut had to split a flat face into pieces: a face can't
+    // hold a hole, so the surface around a cutout is stored as two or more
+    // pieces, and a cutter wall can come back split too. It is no line on the
+    // surface, so it is hidden; it used to show as stray diagonal lines from
+    // the hole to the edge and across the hole's wall. Lines the surface had
+    // before, grid-line connections and ring spokes are handled above and
+    // stay as they were.
+    else if (!info && e.faces.length === 2 && keepColors[e.faces[0]] === keepColors[e.faces[1]] &&
+      e.faces.every((fi) => { const n = normalOf(fi), m = normalOf(e.faces[0]); return n && m && n.dot(m) > 0.99995; })) hide = true;
     // A polygon stores its REAL face boundary. Coplanarity only means the
     // neighbouring surfaces are flat, not that their shared edge is a fake
     // triangulation diagonal. Hiding this boundary made newly created
