@@ -1238,6 +1238,16 @@ export function localBoolean(manager, work, operand, operation) {
     // an adjacent triangle to a polygon. Better: merge that pair above.
     else if (info?.hidden) hide = true;
     else if (bridgeEdges.has(key)) hide = false;
+    // A brand-new seam between two flat faces in one plane (same colour) is
+    // only where the cut had to split a flat face into pieces: a face can't
+    // hold a hole, so the surface around a cutout is stored as two or more
+    // pieces, and a cutter wall can come back split too. It is no line on the
+    // surface, so it is hidden; it used to show as stray diagonal lines from
+    // the hole to the edge and across the hole's wall. Lines the surface had
+    // before, grid-line connections and ring spokes are handled above and
+    // stay as they were.
+    else if (!info && e.faces.length === 2 && keepColors[e.faces[0]] === keepColors[e.faces[1]] &&
+      e.faces.every((fi) => { const n = normalOf(fi), m = normalOf(e.faces[0]); return n && m && n.dot(m) > 0.99995; })) hide = true;
     // A polygon stores its REAL face boundary. Coplanarity only means the
     // neighbouring surfaces are flat, not that their shared edge is a fake
     // triangulation diagonal. Hiding this boundary made newly created
