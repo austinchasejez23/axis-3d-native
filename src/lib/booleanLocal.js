@@ -1152,6 +1152,10 @@ export function localBoolean(manager, work, operand, operation) {
     }) && !closedTopologyProblem({ vertices: [...new Set(trial.flat())].map((id) => ({ id })), faces: trial });
     if (trialOk) {
       for (let fi = 0; fi < keepFaces.length; fi++) keepFaces[fi] = trial[fi];
+      // Spokes and other kept connections follow the welded points.
+      const welded = [...bridgeEdges].map((key) => key.split(',').map(Number).map(remap)).filter(([p, q]) => p !== q);
+      bridgeEdges.clear();
+      for (const [p, q] of welded) bridgeEdges.add(edgeKeyOf(p, q));
       const nextFaces = [], nextColors = [], nextChanged = new Set();
       keepFaces.forEach((f, fi) => {
         if (keepChanged.has(fi)) nextChanged.add(nextFaces.length);
@@ -1202,6 +1206,21 @@ export function localBoolean(manager, work, operand, operation) {
         if (onLine) drop.add(id);
       }
       if (!drop.size) break;
+      // A kept connection (ring spoke, grid line) that ran through a dropped
+      // point carries on as the one straight edge that replaces it.
+      for (const f of keepFaces) {
+        if (!f.some((id) => drop.has(id)) || f.filter((id) => !drop.has(id)).length < 3) continue;
+        for (let i = 0; i < f.length; i++) {
+          if (drop.has(f[i])) continue;
+          const chain = [f[i]];
+          let j = (i + 1) % f.length;
+          while (drop.has(f[j])) { chain.push(f[j]); j = (j + 1) % f.length; }
+          chain.push(f[j]);
+          if (chain.length > 2 && chain.some((id, k) => k < chain.length - 1 && bridgeEdges.has(edgeKeyOf(id, chain[k + 1])))) {
+            bridgeEdges.add(edgeKeyOf(f[i], f[j]));
+          }
+        }
+      }
       for (let fi = 0; fi < keepFaces.length; fi++) {
         const trimmed = keepFaces[fi].filter((id) => !drop.has(id));
         if (trimmed.length >= 3 && trimmed.length !== keepFaces[fi].length) keepFaces[fi] = trimmed;
